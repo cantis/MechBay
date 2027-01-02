@@ -216,8 +216,10 @@ def load_project_from_data(data: Any, *, source_path: str | None = None) -> dict
         raise ValueError('Invalid settings section in project file')
 
     with document_service.suppress_dirty_tracking():
-        from . import campaign_service
+        from . import campaign_file_service, campaign_service
 
+        # Raises before anything is deleted if the campaigns cannot be saved.
+        backups = campaign_file_service.backup_all_campaigns()
         campaign_service.delete_all_campaigns()
         force_service.delete_all_forces()
         document_service.clear_all_force_documents()
@@ -242,14 +244,19 @@ def load_project_from_data(data: Any, *, source_path: str | None = None) -> dict
         'miniatures': mini_count,
         'templates': template_count,
         'settings': settings or {},
+        'campaign_backups': len(backups),
     }
 
 
-def new_inventory_project() -> None:
-    """Clear inventory, templates, and forces for a new untitled project."""
-    with document_service.suppress_dirty_tracking():
-        from . import campaign_service
+def new_inventory_project() -> int:
+    """Clear inventory, templates, forces and campaigns for a new untitled project.
 
+    Returns the number of campaigns backed up before they were deleted.
+    """
+    with document_service.suppress_dirty_tracking():
+        from . import campaign_file_service, campaign_service
+
+        backups = campaign_file_service.backup_all_campaigns()
         campaign_service.delete_all_campaigns()
         force_service.delete_all_forces()
         document_service.clear_all_force_documents()
@@ -261,6 +268,7 @@ def new_inventory_project() -> None:
     document_service.set_inventory_path(None)
     document_service.clear_inventory_dirty()
     logger.info('inventory_project_new')
+    return len(backups)
 
 
 def load_sample_data() -> int:

@@ -276,7 +276,7 @@
                                 <li>
                                     <form method="post"
                                         action="{{ url_for('miniatures.delete', id=m.id, series=series_filter, faction=faction_filter, q=query, sort=sort, direction=direction) }}"
-                                        onsubmit="return confirm('Delete {{ m.prefix }} {{ m.chassis }} ({{ m.series }}-{{ m.unique_id }})?');"
+                                        onsubmit='return confirm({{ ("Delete " ~ m.prefix ~ " " ~ m.chassis ~ " (" ~ m.series ~ "-" ~ m.unique_id ~ ")?") | tojson }});'
                                         class="m-0">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="dropdown-item text-danger">

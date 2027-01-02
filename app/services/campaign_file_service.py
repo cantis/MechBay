@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Any
 
 import structlog
@@ -24,12 +25,14 @@ from ..extensions import Base, session_scope
 from ..models.campaign import Campaign
 from ..models.miniature import Miniature
 from ..mul_migration import remap_saved_ids
+from . import campaign_service, document_service
 
 logger = structlog.get_logger()
 
 CAMPAIGN_FILE_TYPE = 'campaign'
 CAMPAIGN_FILE_SCHEMA_VERSION = 1
 CAMPAIGN_FILE_EXTENSION = '.mbcampaign'
+CAMPAIGN_BACKUP_DIR = 'campaign_backups'
 
 # Parents before children, so every link can be remapped as rows are inserted.
 TABLE_ORDER = (
@@ -136,6 +139,19 @@ def export_filename(name: str) -> str:
     safe = ''.join(c if c.isalnum() or c in ('-', '_', ' ') else '_' for c in name).strip()
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     return f'Campaign_{safe or "campaign"}_{stamp}{CAMPAIGN_FILE_EXTENSION}'
+
+
+def backup_all_campaigns() -> list[Path]:
+    """Save every campaign to the data folder, so that deleting them can be undone."""
+    directory = document_service.get_app_data_dir() / CAMPAIGN_BACKUP_DIR
+    paths: list[Path] = []
+    for campaign in campaign_service.get_all_campaigns():
+        data = export_campaign(campaign.id)
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / f'{campaign.id}_{export_filename(data["campaign_name"])}'
+        path.write_text(json.dumps(data, indent=2), encoding='utf-8')
+        paths.append(path)
+    return paths
 
 
 # --- import --------------------------------------------------------------------------------

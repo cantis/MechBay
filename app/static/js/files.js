@@ -123,6 +123,11 @@ async function postFileAction(url, body = {}, options = {}) {
                     'You have unsaved changes. Continue without saving?'
             );
             if (proceed) {
+                // Spreading FormData would drop the uploaded file, so add to it instead.
+                if (body instanceof FormData) {
+                    body.set('confirm', '1');
+                    return postFileAction(url, body, options);
+                }
                 return postFileAction(url, { ...body, confirm: '1' }, options);
             }
             return { cancelled: true };

@@ -99,7 +99,7 @@
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li>
                                     <a class="dropdown-item" href="#"
-                                        onclick="event.preventDefault(); renameForce({{ force.id }}, '{{ force.name }}')">
+                                        onclick='event.preventDefault(); renameForce({{ force.id }}, {{ force.name | tojson }})'>
                                         <i class="fa-solid fa-pen"></i> Rename
                                     </a>
                                 </li>

@@ -8,7 +8,7 @@ from typing import Any
 
 import structlog
 
-from . import document_service, force_service, inventory_project_service
+from . import campaign_service, document_service, force_service, inventory_project_service
 from .lance_template_service import get_all_templates
 from .miniature_service import get_all_miniatures
 
@@ -117,7 +117,8 @@ def restore_session() -> dict[str, Any]:
     }
 
     state = document_service.load_state()
-    db_empty = not inventory_has_data()
+    # Loading the linked file replaces everything, so campaigns count as data too.
+    db_empty = not inventory_has_data() and not campaign_service.get_all_campaigns()
 
     if db_empty and state.inventory_path:
         inv_path = _resolve_existing_path(state.inventory_path)

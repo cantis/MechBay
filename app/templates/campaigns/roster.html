@@ -63,7 +63,7 @@
                             </div>
                         </form>
                         <form method="post" action="{{ url_for('campaigns.delete_lance', lance_id=group.lance.id) }}" class="mb-1"
-                            onsubmit="return confirm('Delete the empty lance {{ group.lance.name | e }}?');">
+                            onsubmit='return confirm({{ ("Delete the empty lance " ~ group.lance.name ~ "?") | tojson }});'>
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="campaign_id" value="{{ campaign.id }}">
                             <input type="hidden" name="return_to" value="roster">

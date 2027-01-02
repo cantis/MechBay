@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import tempfile
+from collections.abc import Mapping
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 import structlog
 from flask import Blueprint, flash, jsonify, redirect, request, send_file, url_for
@@ -13,6 +15,7 @@ from flask import Blueprint, flash, jsonify, redirect, request, send_file, url_f
 from ..native_dialog import native_dialogs_enabled, pick_file_path
 from ..services import (
     campaign_file_service,
+    campaign_service,
     document_service,
     force_service,
     inventory_project_service,
@@ -55,6 +58,42 @@ def _missing_force_warning(result: dict) -> str | None:
     return f'{len(missing)} miniature slot(s) not found in inventory: {", ".join(labels)}{suffix}'
 
 
+def _backup_note(count: int) -> str:
+    if not count:
+        return ''
+    folder = document_service.get_app_data_dir() / campaign_file_service.CAMPAIGN_BACKUP_DIR
+    return f' {count} campaign(s) were backed up to {folder}.'
+
+
+def _confirm_replace(data: Mapping[str, Any]):
+    """Ask before replacing the inventory loses unsaved changes or campaigns.
+
+    Returns the response to send, or None to carry on.
+    """
+    if data.get('confirm') == '1':
+        return None
+    dirty = document_service.load_state().inventory_dirty
+    names = [campaign.name for campaign in campaign_service.get_all_campaigns()]
+    if not dirty and not names:
+        return None
+
+    parts = []
+    if dirty:
+        parts.append('You have unsaved inventory changes, which will be lost.')
+    if names:
+        folder = document_service.get_app_data_dir() / campaign_file_service.CAMPAIGN_BACKUP_DIR
+        parts.append(
+            f'This DELETES {len(names)} campaign(s): {", ".join(names)}.\n'
+            f'Each is first backed up to {folder} and can be loaded again with File > Open campaign.'
+        )
+    parts.append('Continue?')
+    return _json_or_redirect(
+        False,
+        {'error': 'Not replaced', 'needs_confirm': True, 'confirm_message': '\n\n'.join(parts)},
+        redirect_to=url_for('miniatures.list_miniatures'),
+    )
+
+
 @bp.route('/status')
 def file_status():
     status = document_service.get_status()
@@ -72,17 +111,17 @@ def inventory_export():
 @bp.route('/inventory/new', methods=['POST'])
 def inventory_new():
     data = request.get_json(silent=True) or request.form
-    if document_service.load_state().inventory_dirty and data.get('confirm') != '1':
-        return _json_or_redirect(
-            False,
-            {'error': 'Unsaved inventory changes', 'needs_confirm': True},
-            redirect_to=url_for('miniatures.list_miniatures'),
-        )
+    if confirm := _confirm_replace(data):
+        return confirm
 
-    inventory_project_service.new_inventory_project()
+    try:
+        backups = inventory_project_service.new_inventory_project()
+    except (OSError, ValueError) as exc:
+        logger.warning('inventory_new_failed', exc_info=True)
+        return _json_or_redirect(False, {'error': str(exc)}, redirect_to=url_for('miniatures.list_miniatures'))
     return _json_or_redirect(
         True,
-        {'message': 'New inventory created', 'status': document_service.get_status()},
+        {'message': f'New inventory created.{_backup_note(backups)}', 'status': document_service.get_status()},
         redirect_to=url_for('miniatures.list_miniatures'),
     )
 
@@ -120,30 +159,26 @@ def inventory_sample_data():
 def inventory_open():
     data = request.get_json(silent=True) or request.form
     path = data.get('path')
+    if not path and not native_dialogs_enabled():
+        # The browser picks the file and uploads it; the upload asks for confirmation.
+        return _json_or_redirect(
+            True,
+            {
+                'needs_client_dialog': True,
+                'mode': 'open',
+                'kind': 'inventory',
+            },
+            redirect_to=url_for('miniatures.list_miniatures'),
+        )
+    if confirm := _confirm_replace(data):
+        return confirm
     if not path:
-        if not native_dialogs_enabled():
-            return _json_or_redirect(
-                True,
-                {
-                    'needs_client_dialog': True,
-                    'mode': 'open',
-                    'kind': 'inventory',
-                },
-                redirect_to=url_for('miniatures.list_miniatures'),
-            )
         path = pick_file_path('open', 'inventory')
 
     if not path:
         return _json_or_redirect(
             False,
             {'error': 'No file selected', 'cancelled': True},
-            redirect_to=url_for('miniatures.list_miniatures'),
-        )
-
-    if document_service.load_state().inventory_dirty and data.get('confirm') != '1':
-        return _json_or_redirect(
-            False,
-            {'error': 'Unsaved inventory changes', 'needs_confirm': True},
             redirect_to=url_for('miniatures.list_miniatures'),
         )
 
@@ -163,6 +198,7 @@ def inventory_open():
             'message': (
                 f'Opened inventory ({result["miniatures"]} miniatures, '
                 f'{result["templates"]} templates). All forces were cleared.'
+                f'{_backup_note(result["campaign_backups"])}'
             ),
             'status': document_service.get_status(),
             'path': path,
@@ -412,12 +448,8 @@ def upload_inventory():
             redirect_to=url_for('miniatures.list_miniatures'),
         )
 
-    if document_service.load_state().inventory_dirty and request.form.get('confirm') != '1':
-        return _json_or_redirect(
-            False,
-            {'error': 'Unsaved inventory changes', 'needs_confirm': True},
-            redirect_to=url_for('miniatures.list_miniatures'),
-        )
+    if confirm := _confirm_replace(request.form):
+        return confirm
 
     tmp_path = None
     try:
@@ -440,7 +472,10 @@ def upload_inventory():
     return _json_or_redirect(
         True,
         {
-            'message': (f'Opened inventory ({result["miniatures"]} miniatures). Forces cleared.'),
+            'message': (
+                f'Opened inventory ({result["miniatures"]} miniatures). Forces cleared.'
+                f'{_backup_note(result["campaign_backups"])}'
+            ),
             'status': document_service.get_status(),
         },
         redirect_to=url_for('miniatures.list_miniatures'),

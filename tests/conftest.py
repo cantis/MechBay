@@ -37,8 +37,18 @@ def default_sortie_max_pv(request, monkeypatch):
     monkeypatch.setattr(campaign_service, 'create_aces_sortie', with_default)
 
 
+@pytest.fixture(autouse=True)
+def isolated_data_dir(tmp_path_factory, monkeypatch):
+    """Keep tests out of the real data folder: documents.json and campaign backups."""
+    from app.services import document_service
+
+    directory = tmp_path_factory.mktemp('appdata')
+    monkeypatch.setattr(document_service, 'get_app_data_dir', lambda: directory)
+    return directory
+
+
 @pytest.fixture(scope='function')
-def app():
+def app(isolated_data_dir):
     """Provide a fresh Flask app backed by an in-memory SQLite database per test.
 
     Using an in-memory database ensures tests never touch or clear production data.
