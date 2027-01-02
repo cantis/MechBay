@@ -276,13 +276,20 @@ logger.info("event_name", key=value, ...)
 ## Master Unit List data
 
 The Master Unit List (masterunitlist.battletech.com) has no API, and its bot check rejects
-requests from the app. MechBay therefore never calls it.
+requests from the app. MechBay never calls it directly; the one exception to working offline
+is the user-requested fetches below, which load the site in a visible browser.
 
 - **Units** come from `mul-data.json`, imported on the MUL Data page or with
-  `uv run python -m app.import_mul path\to\mul-data.json`, into `mul_units`.
-- **Card stats** are copied from a unit's page by the bookmarklet, pasted into the app, and
-  kept in `mul_card_stats`, so each variant is fetched once. Re-importing keeps them. They can also be typed or corrected
-  by hand (`/mul/card-stats/<unit_id>` or the variant picker); a correction updates the units
+  `uv run python -m app.import_mul path\to\mul-data.json`, into `mul_units`. On Windows,
+  **Update unit list from MUL** has `mul_fetch_service` download and import the same data in
+  one step. The data file is never committed.
+- **Card stats** are kept in `mul_card_stats`, so each variant is read once. Re-importing
+  keeps them. On Windows, `mul_fetch_service` can read them from the unit page with Playwright
+  in an installed Edge: one page per request, one request at a time, and only after the user
+  confirms. Loading several pages in quick succession gets 403 responses, so do not add bulk
+  fetching. The window opens on the machine running MechBay.
+- **Backup entry:** stats can be copied from a unit page by the bookmarklet and pasted into
+  the app, or typed or corrected by hand (`/mul/card-stats/<unit_id>` or the variant picker); a correction updates the units
   that hold the previously saved values.
 - **Snapshots** on assigned units keep the retired QuickList field names (`BFSize`,
   `BFMove`, …). Those without card stats carry `NeedsCardStats` and are completed when
@@ -290,7 +297,7 @@ requests from the app. MechBay therefore never calls it.
 - **Ids**: unit ids are text. Faction, era and type ids are recalculated from their saved
   names at startup (`app/mul_migration.py`), after backing up a database that needs rebuilding.
 
-`mul-data.json` is made by running this in the browser console on the MUL site:
+To make `mul-data.json` by hand, run this in the browser console on the MUL site:
 
 ```js
 (async () => {

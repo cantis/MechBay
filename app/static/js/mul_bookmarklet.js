@@ -11,6 +11,7 @@
     const walker = document.createTreeWalker(heading.parentElement, NodeFilter.SHOW_TEXT);
     const tokens = [];
     while (walker.nextNode()) {
+        if (walker.currentNode.parentElement.closest('.an')) continue;
         const token = walker.currentNode.textContent.trim();
         if (token) tokens.push(token);
     }

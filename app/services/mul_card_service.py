@@ -1,4 +1,4 @@
-"""Save Alpha Strike card stats, pasted from a MUL unit page or typed in by hand."""
+"""Save Alpha Strike card stats, read from a MUL unit page or typed in by hand."""
 
 from __future__ import annotations
 
@@ -108,6 +108,11 @@ def save_from_paste(text: str, *, expected_unit_id: str | None = None) -> SavedC
     unit_id, tokens = _read_paste(text)
     if expected_unit_id and unit_id != expected_unit_id:
         raise ValueError("Those stats are for a different unit than the one selected")
+    return save_tokens(unit_id, tokens)
+
+
+def save_tokens(unit_id: str, tokens: list[str]) -> SavedCard:
+    """Save the text read from a unit page's stats block."""
     raw = mul_service.get_unit_snapshot(unit_id)
     stats = parse_stats(tokens, (raw.get("Role") or {}).get("Name"))
 

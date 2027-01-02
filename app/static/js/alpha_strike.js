@@ -13,6 +13,8 @@
     let currentUnitId = null;
     let loadedUnits = [];
     let selectedUnitId = null;
+    let fetching = false;
+    const canFetch = ctx.dataset.mulFetch === 'true';
 
     const modal = document.getElementById('variantPickerModal');
     const subtitle = document.getElementById('variantPickerSubtitle');
@@ -192,8 +194,74 @@
         }
         cardPanel.append(actions);
 
-        if (card.has_stats === false) cardPanel.append(buildStatsForm(unit, card));
+        if (card.has_stats === false) {
+            if (canFetch && card.mul_url) cardPanel.append(buildFetchBox(unit));
+            cardPanel.append(buildStatsForm(unit, card));
+        }
         cardPanel.append(buildManualForm(unit, card));
+    }
+
+    function buildFetchBox(unit) {
+        const box = document.createElement('div');
+        box.className = 'border-top mt-3 pt-2 small text-dark';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-primary btn-sm';
+        button.textContent = 'Fetch from MUL';
+        const message = document.createElement('div');
+        message.id = 'mulFetchMessage';
+        message.setAttribute('role', 'status');
+        button.addEventListener('click', () => {
+            if (window.confirm('MechBay will open an Edge window to read this unit from the MUL. Continue?')) {
+                fetchStats(unit.id);
+            }
+        });
+        box.append(button, message);
+        return box;
+    }
+
+    // Resolves to true once the stats are saved and the list shows them.
+    function fetchStats(unitId) {
+        if (fetching) return Promise.resolve(false);
+        fetching = true;
+        const fmId = currentFmId;
+        selectRow(unitId);
+        const show = (text, className) => {
+            const message = document.getElementById('mulFetchMessage');
+            if (!message) return;
+            message.className = className;
+            message.textContent = text;
+        };
+        show('Reading the page in Edge. This can take up to a minute.', 'text-muted mt-1');
+        return fetch(`/mul/card-stats/${encodeURIComponent(unitId)}/fetch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: '{}',
+        })
+            .then(r => r.json())
+            .then(result => {
+                // The picker may have moved to another miniature while Edge was open.
+                if (currentFmId !== fmId || !modal.classList.contains('show')) return false;
+                if (!result.success) {
+                    show(result.error, 'text-danger mt-1');
+                    return false;
+                }
+                return reloadUnits(unitId).then(() => true);
+            })
+            .catch(() => {
+                show('Could not fetch the stats', 'text-danger mt-1');
+                return false;
+            })
+            .finally(() => { fetching = false; });
+    }
+
+    function reloadUnits(unitId) {
+        return fetch(`/forces/${forceId}/alpha-strike/variants?fm_id=${currentFmId}`)
+            .then(r => r.json())
+            .then(data => {
+                showUnits(data.units);
+                selectRow(unitId);
+            });
     }
 
     function buildStatsForm(unit, card) {
@@ -202,7 +270,9 @@
 
         const help = document.createElement('p');
         help.className = 'mb-1';
-        help.append('No card stats saved yet. Open the unit page, click your "Copy MUL stats" bookmark, then paste here. ');
+        help.append(canFetch
+            ? 'Or open the unit page, click your "Copy MUL stats" bookmark, then paste here. '
+            : 'No card stats saved yet. Open the unit page, click your "Copy MUL stats" bookmark, then paste here. ');
         if (card.mul_url) {
             const link = document.createElement('a');
             link.href = card.mul_url;
@@ -316,12 +386,7 @@
                     message.textContent = result.error;
                     return null;
                 }
-                return fetch(`/forces/${forceId}/alpha-strike/variants?fm_id=${currentFmId}`)
-                    .then(r => r.json())
-                    .then(data => {
-                        showUnits(data.units);
-                        selectRow(unitId);
-                    });
+                return reloadUnits(unitId);
             })
             .catch(() => { message.textContent = 'Could not save the stats'; });
     }
@@ -429,7 +494,24 @@
             .catch(() => showError('Network error while searching Master Unit List'));
     }
 
+    // Choosing a variant without card stats offers to fetch them first.
     function assignVariant(mulUnitId) {
+        if (fetching) return;
+        const unit = loadedUnits.find(u => u.id === mulUnitId);
+        const card = cardStats(unit);
+        if (canFetch && card.has_stats === false && card.mul_url && window.confirm(
+            'This variant has no card stats yet.\n\n'
+            + 'OK: open an Edge window and read them from the MUL.\n'
+            + 'Cancel: select it without stats.')) {
+            fetchStats(mulUnitId).then(saved => {
+                if (saved) sendAssignment(mulUnitId);
+            });
+            return;
+        }
+        sendAssignment(mulUnitId);
+    }
+
+    function sendAssignment(mulUnitId) {
         fetch(`/forces/${forceId}/alpha-strike/assign`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
