@@ -21,9 +21,6 @@ _suppress_dirty = False
 
 
 def get_app_data_dir() -> Path:
-    docker = Path("/data")
-    if docker.exists():
-        return docker
     path = Path.home() / "AppData" / "Roaming" / "MechBay"
     path.mkdir(parents=True, exist_ok=True)
     return path

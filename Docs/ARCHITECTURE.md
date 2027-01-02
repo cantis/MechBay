@@ -9,7 +9,7 @@ MechBay is a Flask/SQLAlchemy desktop web application for managing BattleTech mi
 ```
 app/
   __init__.py           # Application factory: create_app()
-  config.py             # Config class; reads from environment / .env
+  config.py             # Config class; reads from environment / optional .env
   extensions.py         # SQLAlchemy engine, session, session_scope()
   logging.py            # Structlog setup (colorized dev / JSON prod)
   migrations.py         # Schema creation via Base.metadata.create_all()
@@ -22,8 +22,8 @@ app/
 tests/                  # pytest; conftest.py provides all shared fixtures
 docs/                   # Architecture, development, design, security docs
 main.py                 # Development entry point (debug=True, port 5001)
-server.py               # Production entry point (Waitress WSGI)
-Dockerfile              # Docker image definition
+Build-Installer.ps1     # Builds the executable and installer
+installer/              # Inno Setup installer definition
 ```
 
 ## Blueprint / Route Structure
@@ -47,7 +47,7 @@ Note: `contracts.py` declares its blueprint with no `url_prefix` and defines rou
 
 `create_app(config_overrides)` in `app/__init__.py`:
 
-1. Loads `Config` from environment / `.env`
+1. Loads `Config` from environment variables and an optional `.env`
 2. Applies any `config_overrides` dict (used by tests for in-memory DB)
 3. Conditionally installs `ProxyFix` if `TRUST_PROXY_HEADERS=True`
 4. Configures structlog (colorized in debug, JSON in production)
@@ -270,7 +270,7 @@ logger.info("event_name", key=value, ...)
 ```
 
 - Development (DEBUG=True): colourized console output
-- Production: JSON lines to stdout (compatible with Docker log drivers)
+- Production: JSON lines to stdout
 - Test mode: WARNING level and above only
 
 ## Master Unit List data

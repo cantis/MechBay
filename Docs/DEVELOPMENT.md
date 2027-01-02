@@ -5,7 +5,8 @@
 - Python 3.13 or higher
 - [uv](https://github.com/astral-sh/uv) package manager
 - Git
-- Windows (database defaults to `%APPDATA%\MechBay`; Docker works cross-platform)
+- Windows (MechBay is an installed Windows app; data lives in `%APPDATA%\MechBay`)
+- [Inno Setup 6](https://jrsoftware.org/isinfo.php) to build the installer (`winget install JRSoftware.InnoSetup`)
 
 ## Initial Setup
 
@@ -31,20 +32,22 @@ The development server starts on `http://127.0.0.1:5001` (debug=True).
 
 ## Environment Variables
 
-Create a `.env` file in the project root. All variables are optional — the app runs with sensible defaults.
+No `.env` file is needed. Every variable is optional; to set one during development, use a `.env` file in the project root.
 
 | Variable               | Default                                   | Description                                              |
 |------------------------|-------------------------------------------|----------------------------------------------------------|
-| `SECRET_KEY`           | Random (ephemeral)                        | Flask session signing key. **Set in production.**        |
+| `SECRET_KEY`           | Generated and saved on first start        | Flask session signing key                                |
 | `WTF_CSRF_SECRET_KEY`  | Falls back to `SECRET_KEY`                | CSRF token signing key                                   |
-| `DATABASE_URL`         | `sqlite:///%APPDATA%/MechBay/mechbay.db`  | SQLAlchemy connection string. `/data/mechbay.db` in Docker |
+| `DATABASE_URL`         | `sqlite:///%APPDATA%/MechBay/mechbay.db`  | SQLAlchemy connection string                             |
 | `DEBUG`                | `false`                                   | Enables Flask debug mode and colourized logs             |
 | `APPLICATION_ROOT`     | `/`                                       | Path prefix when hosted behind a reverse proxy           |
 | `TRUST_PROXY_HEADERS`  | `false`                                   | Set `true` only behind a trusted reverse proxy           |
 
-> **Warning**: If `SECRET_KEY` is not set, a random key is generated on each restart, invalidating all existing sessions. Always set it in production.
+> If `SECRET_KEY` is not set, MechBay generates one on first start and keeps it in `%APPDATA%\MechBay\secret_key`.
 
-See `.env.example` for a template.
+The installed app needs no `.env`. To override a setting, create one in `%LOCALAPPDATA%\Programs\MechBay`.
+
+See `.env.example` for a template of the common ones.
 
 ## Database Operations
 
@@ -89,52 +92,17 @@ uv run pytest --cov=app
 
 See `docs/TESTING.md` for full test conventions, fixture descriptions, and parallel execution.
 
-## Docker Workflow
-
-### Build and run locally
+## Build and Packaging
 
 ```powershell
-# Build image
-docker build -t mechbay .
-
-# Run container (data persisted to a named volume)
-docker run -d `
-  -p 5000:5000 `
-  -v mechbay_data:/data `
-  -e SECRET_KEY=change-me `
-  --name mechbay `
-  mechbay
+.\Build-Installer.ps1            # bump the patch version and build
+.\Build-Installer.ps1 -NoBump    # rebuild the current version
 ```
 
-The container stores the database at `/data/mechbay.db`.
-
-### Environment variables in Docker
-
-Pass variables via `-e` flags or a `.env` file:
-
-```powershell
-docker run -d `
-  -p 5000:5000 `
-  -v mechbay_data:/data `
-  --env-file .env `
-  --name mechbay `
-  mechbay
-```
-
-### Entrypoint
-
-`scripts/entrypoint.sh` seeds the database (if empty) and starts Waitress on port 5000.
-
-## Build and Packaging (Windows Standalone)
-
-MechBay can be packaged as a standalone Windows `.exe` using PyInstaller.
-
-```powershell
-# Run the build script
-.\build.ps1
-```
-
-The spec file is `mechbay.spec`. The output lands in `build/mechbay/`. The packaged app runs without a Python installation.
+PyInstaller (`mechbay.spec`) builds `dist\MechBay\`, and Inno Setup (`installer\MechBay.iss`)
+packages it as `dist\MechBay-Setup-X.Y.Z.exe`. Running that installer on a PC that has MechBay
+updates it in place; see the README. Keep the `AppId` in the `.iss` file unchanged, or updates
+will install a second copy.
 
 ## Linting and Code Style
 

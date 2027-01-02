@@ -8,14 +8,15 @@ Follow those files when their `applyTo` patterns match the files being changed.
 - Read `docs/ARCHITECTURE.md` before changing service boundaries, session handling, route patterns, or model relationships.
 - Read `docs/TESTING.md` before adding or changing tests.
 - Read `docs/SECURITY.md` before touching CSRF configuration, file uploads, input validation, logging, or secret key handling.
-- Read `docs/DEVELOPMENT.md` for local setup, migration commands, Docker workflow, and environment variables.
+- Read `docs/DEVELOPMENT.md` for local setup, migration commands, packaging, and environment variables.
 - Read `docs/DESIGN.md` before changing UI layout, templates, flash messages, or reusable components.
 
 ## Overview
 
 Flask web app for managing BattleTech miniature inventories and organizing forces. Three main entities: **Miniatures** (individual models), **Forces** (collections of lances), and **Lance Templates** (reusable lance configurations).
 
-- **Backend**: Flask 3.1+, SQLAlchemy 2.0+, SQLite, Waitress (production)
+- **Backend**: Flask 3.1+, SQLAlchemy 2.0+, SQLite, Waitress
+- **Distribution**: installed Windows app (PyInstaller + Inno Setup)
 - **Frontend**: Bootstrap 5.3, Font Awesome 6.4, SortableJS — all via CDN; server-rendered Jinja2
 - **Package manager**: `uv` — use PowerShell for all commands
 - **Python**: 3.13+ required
@@ -25,7 +26,7 @@ Flask web app for managing BattleTech miniature inventories and organizing force
 ```
 app/
   __init__.py           # Application factory: create_app()
-  config.py             # Config class; reads from environment / .env
+  config.py             # Config class; reads from environment / optional .env
   extensions.py         # SQLAlchemy setup and session_scope()
   blueprints/           # Thin route controllers (one file per area)
   models/               # SQLAlchemy models (one file per model)
@@ -35,8 +36,8 @@ app/
 tests/                  # pytest; conftest.py has all shared fixtures
 docs/                   # Architecture, development, design, security docs
 main.py                 # Dev entry point (debug=True, port 5001)
-server.py               # Production entry point (Waitress)
-Dockerfile              # Docker image
+Build-Installer.ps1     # Builds the executable and installer
+installer/              # Inno Setup installer definition
 ```
 
 ## Blueprint / Route Structure
@@ -123,8 +124,8 @@ Tests use in-memory SQLite via `create_app({"DATABASE_URL": "sqlite+pysqlite:///
 
 See `docs/DEVELOPMENT.md` for the full table.
 
-- `SECRET_KEY` — Flask session/CSRF signing key (random ephemeral default; **set in production**)
-- `DATABASE_URL` — defaults to `%APPDATA%\MechBay\mechbay.db` (Windows) or `/data/mechbay.db` (Docker)
+- `SECRET_KEY` — Flask session/CSRF signing key (optional; generated and saved on first start)
+- `DATABASE_URL` — defaults to `%APPDATA%\MechBay\mechbay.db`
 - `DEBUG` — enables debug mode and colourized logs
 - `TRUST_PROXY_HEADERS` — set `true` only behind a trusted reverse proxy
 - `APPLICATION_ROOT` — path prefix for reverse-proxy deployments

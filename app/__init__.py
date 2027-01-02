@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-import importlib.metadata
+import secrets
+import tomllib
 from pathlib import Path
 
 import structlog
@@ -10,8 +11,17 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 load_dotenv()
 
-from .config import Config, validate_runtime_config  # noqa: E402
+from .config import Config, load_or_create_secret_key  # noqa: E402
 from .extensions import init_db  # noqa: E402
+
+
+def _app_version() -> str:
+    """The version in pyproject.toml, which the packaged app carries with it."""
+    pyproject = Path(__file__).resolve().parent.parent / "pyproject.toml"
+    try:
+        return tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
+    except (OSError, KeyError, tomllib.TOMLDecodeError):
+        return "0.1.0"
 
 
 def create_app(config_overrides: dict | None = None) -> Flask:
@@ -24,7 +34,16 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     if config_overrides:
         app.config.update(config_overrides)
 
-    validate_runtime_config(app.config)
+    # Tests get a throwaway key so they never touch the user's data folder.
+    if not app.config["SECRET_KEY"]:
+        app.config["SECRET_KEY"] = (
+            secrets.token_hex(32)
+            if app.config.get("TESTING")
+            else load_or_create_secret_key(Path(app.config["SECRET_KEY_PATH"]))
+        )
+    app.config["WTF_CSRF_SECRET_KEY"] = (
+        app.config["WTF_CSRF_SECRET_KEY"] or app.config["SECRET_KEY"]
+    )
 
     # Only trust X-Forwarded-* headers when explicitly enabled for a
     # deployment behind a trusted reverse proxy that strips any client-
@@ -51,11 +70,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
 
     CSRFProtect(app)
 
-    # Load version dynamically from package metadata
-    try:
-        version = importlib.metadata.version("mechbay")
-    except importlib.metadata.PackageNotFoundError:
-        version = "0.1.0"  # Fallback for development
+    version = _app_version()
     app.config["VERSION"] = version
 
     logger.info(
