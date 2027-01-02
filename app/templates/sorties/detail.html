@@ -584,7 +584,8 @@
     .damage-help-popover { --bs-popover-max-width: 26rem; }
 </style>
 <script>
-    (function () {
+    // Bootstrap is loaded after this block, so wait for it.
+    document.addEventListener('DOMContentLoaded', function () {
         const help = {{ damage_help | tojson }};
         document.querySelectorAll('#damageHelpIcon').forEach((el) => new bootstrap.Popover(el));
         document.querySelectorAll('.damage-select').forEach((select) => {
@@ -596,7 +597,7 @@
             select.addEventListener('change', update);
             update();
         });
-    })();
+    });
 </script>
 <script>
     (function () {

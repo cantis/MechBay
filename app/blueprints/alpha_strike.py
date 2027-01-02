@@ -168,7 +168,8 @@ def set_skill(force_id: int):
 
     data = request.get_json(silent=True) or request.form
     try:
-        skill = int(data.get('skill') or '')
+        skill_raw = data.get('skill')
+        skill = int('' if skill_raw is None else skill_raw)
         fm_raw = data.get('force_miniature_id')
         fm_id = int(fm_raw) if fm_raw not in (None, '') else None
         count = alpha_strike_service.set_skill(force_id, skill, fm_id)

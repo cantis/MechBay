@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import structlog
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 
@@ -423,8 +425,11 @@ def update_unit(unit_id: int):
 def delete_unit(unit_id: int):
     data = request.get_json(silent=True) or request.form
     campaign_id = data.get('campaign_id')
-    deleted = campaign_service.delete_campaign_unit(unit_id)
-    flash('Unit removed' if deleted else 'Unit not found', 'info' if deleted else 'warning')
+    try:
+        deleted = campaign_service.delete_campaign_unit(unit_id)
+        flash('Unit removed' if deleted else 'Unit not found', 'info' if deleted else 'warning')
+    except ValueError as exc:
+        flash(str(exc), 'danger')
     return _back_to(int(campaign_id) if campaign_id else None)
 
 
@@ -528,21 +533,21 @@ def recover_pilot_wound(pilot_id: int):
 def update_pilot(pilot_id: int):
     campaign_id = request.form.get('campaign_id')
     try:
-        pilot = campaign_service.update_campaign_pilot(
-            pilot_id,
-            name=request.form.get('name'),
-            callsign=request.form.get('callsign'),
-            gunnery=_optional_int(request.form.get('gunnery')),
-            piloting=_optional_int(request.form.get('piloting')),
-            alpha_strike_skill=_optional_int(request.form.get('alpha_strike_skill')),
-            edge_tokens=_optional_int(request.form.get('edge_tokens')),
-            edge_abilities=request.form.get('edge_abilities'),
-            improvement_sp=_optional_int(request.form.get('improvement_sp')),
-            wounds=_optional_int(request.form.get('wounds')),
-            status=request.form.get('status') or None,
-            notes=request.form.get('notes'),
-            preferred_unit_id=_optional_int(request.form.get('preferred_unit_id')),
+        text_fields = ('name', 'callsign', 'edge_abilities', 'notes')
+        number_fields = (
+            'gunnery',
+            'piloting',
+            'alpha_strike_skill',
+            'edge_tokens',
+            'improvement_sp',
+            'wounds',
+            'preferred_unit_id',
         )
+        changes: dict[str, Any] = {key: request.form[key] for key in text_fields if key in request.form}
+        changes |= {key: _optional_int(request.form[key]) for key in number_fields if key in request.form}
+        if request.form.get('status'):
+            changes['status'] = request.form['status']
+        pilot = campaign_service.update_campaign_pilot(pilot_id, **changes)
     except ValueError as exc:
         flash(str(exc), 'danger')
         if campaign_id:
@@ -662,10 +667,6 @@ def sell_unit(id: int, unit_id: int):  # noqa: A002
 @bp.route('/units/<int:unit_id>/omni', methods=['POST'])
 def reconfigure_omni(unit_id: int):
     campaign_id = request.form.get('campaign_id')
-    owner = campaign_service.get_campaign_by_id(int(campaign_id)) if campaign_id else None
-    if owner and owner.ruleset == 'aces':
-        flash('Aces Omni configuration changes are made while preparing a Sortie', 'danger')
-        return redirect(url_for('campaigns.detail', id=owner.id))
     try:
         cost = int(request.form.get('cost') or 0)
         mul_unit_id = mul_service.parse_unit_id(request.form.get('mul_unit_id'))

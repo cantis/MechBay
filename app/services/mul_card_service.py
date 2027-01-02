@@ -10,6 +10,7 @@ from typing import Any
 
 import structlog
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..extensions import session_scope
 from ..models.alpha_strike_assignment import AlphaStrikeAssignment
@@ -17,6 +18,7 @@ from ..models.campaign_unit import CampaignUnit
 from ..models.force_miniature import ForceMiniature
 from ..models.mul_card_stats import MulCardStats
 from ..models.mul_unit_record import MulUnitRecord
+from ..models.sortie import Sortie
 from ..models.sortie_unit import SortieUnit
 from ..models.unit_configuration_event import UnitConfigurationEvent
 from . import document_service, mul_service
@@ -198,6 +200,16 @@ def _store(unit_id: str, stats: dict[str, Any]) -> None:
     logger.info('mul_card_stats_saved', unit_id=unit_id)
 
 
+def _is_history(session: Session, row: Any) -> bool:
+    """Whether a snapshot records what was true when a Sortie was played or a unit changed."""
+    if isinstance(row, UnitConfigurationEvent):
+        return True
+    if isinstance(row, SortieUnit):
+        sortie = session.get(Sortie, row.sortie_id)
+        return sortie is None or sortie.status != 'planning'
+    return False
+
+
 def _fill_snapshots(
     unit_id: str,
     stats: dict[str, Any],
@@ -213,6 +225,8 @@ def _fill_snapshots(
                 raw = json.loads(row.mul_snapshot_json or '{}')
                 if not raw.pop('NeedsCardStats', False):
                     if not previous or any(raw.get(k) != v for k, v in previous.items()):
+                        continue
+                    if _is_history(session, row):
                         continue
                     for key in previous:
                         raw.pop(key, None)

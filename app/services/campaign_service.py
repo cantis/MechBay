@@ -11,13 +11,21 @@ import structlog
 from sqlalchemy import func, select
 
 from ..extensions import session_scope
+from ..models.alpha_strike_assignment import AlphaStrikeAssignment
 from ..models.campaign import Campaign
 from ..models.campaign_lance import CampaignLance
 from ..models.campaign_pilot import CampaignPilot
 from ..models.campaign_unit import CampaignUnit
+from ..models.contract_unit import ContractUnit
+from ..models.damage_event import DamageEvent
+from ..models.force_miniature import ForceMiniature
 from ..models.miniature import Miniature
+from ..models.rearm_order import RearmOrder
+from ..models.repair_order import RepairOrder
 from ..models.sortie import Sortie
+from ..models.sortie_unit import SortieUnit
 from ..models.travel_event import TravelEvent
+from ..models.unit_configuration_event import UnitConfigurationEvent
 from ..models.warchest_transaction import WarchestTransaction
 from . import alpha_strike_service, campaign_rules, force_service, mul_service
 
@@ -620,13 +628,25 @@ def add_campaign_unit(
             lance = session.get(CampaignLance, lance_id)
             if not lance or lance.campaign_id != campaign_id:
                 raise ValueError('Lance not found in this campaign')
+        assignment = session.execute(
+            select(AlphaStrikeAssignment)
+            .join(ForceMiniature, AlphaStrikeAssignment.force_miniature_id == ForceMiniature.id)
+            .where(ForceMiniature.miniature_id == miniature_id, AlphaStrikeAssignment.point_value > 0)
+            .order_by(AlphaStrikeAssignment.id.desc())
+            .limit(1)
+        ).scalar_one_or_none()
+        if not assignment:
+            raise ValueError(
+                'This miniature has no Alpha Strike variant yet. Add it to a force with Alpha Strike, '
+                'choose its variant, then add it here.'
+            )
         order = session.query(CampaignUnit).filter(CampaignUnit.campaign_id == campaign_id).count()
         unit = _snapshot_unit_from_miniature(
             session,
             campaign_id=campaign_id,
             lance_id=lance_id,
             miniature=miniature,
-            assignment=None,
+            assignment=assignment,
             order=order,
         )
         unit.notes = notes.strip() if notes else None
@@ -729,6 +749,10 @@ def delete_campaign_unit(unit_id: int) -> bool:
         unit = session.get(CampaignUnit, unit_id)
         if not unit:
             return False
+        # Deleting a unit these refer to would leave the campaign impossible to load from a file.
+        for model in (ContractUnit, SortieUnit, DamageEvent, RepairOrder, RearmOrder, UnitConfigurationEvent):
+            if session.execute(select(model.id).where(model.campaign_unit_id == unit_id).limit(1)).first():
+                raise ValueError('This unit has contract or battle history. Retire it instead of deleting it.')
         session.query(CampaignPilot).filter(CampaignPilot.preferred_unit_id == unit_id).update(
             {'preferred_unit_id': None}
         )
@@ -816,8 +840,9 @@ def update_campaign_pilot(
         pilot = session.get(CampaignPilot, pilot_id)
         if not pilot:
             return None
-        if pilot.pilot_type is not None and any(
-            value is not None for value in (alpha_strike_skill, edge_tokens, improvement_sp)
+        if pilot.pilot_type is not None and (
+            edge_abilities is not ...
+            or any(value is not None for value in (alpha_strike_skill, edge_tokens, improvement_sp))
         ):
             raise ValueError('Aces pilot Skill/Edge are derived from SP advancement')
         if name is not None:
@@ -1459,27 +1484,36 @@ def purchase_campaign_unit(
     """Spend Warchest SP to add a new (not reused/resurrected) CampaignUnit to the Player Force."""
     if not search_name or not search_name.strip():
         raise ValueError('A unit name/chassis is required to search the MUL')
+    # The MUL lookup opens its own sessions, which would close a surrounding one and lose
+    # the Warchest debit, so it runs before the transaction.
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
             raise ValueError('Campaign not found')
         campaign_rules.require_ruleset(campaign, 'aces')
         require_between_sorties(session, campaign, 'buy units')
-        if campaign.mul_faction_id is None or campaign.mul_era_id is None:
-            raise ValueError('Campaign has no MUL faction/era configured for unit purchases')
+        faction_id, era_id = campaign.mul_faction_id, campaign.mul_era_id
+    if faction_id is None or era_id is None:
+        raise ValueError('Campaign has no MUL faction/era configured for unit purchases')
+    raw = mul_service.find_unit_in_search_results(
+        search_name,
+        mul_unit_id,
+        faction_id=faction_id,
+        era_id=era_id,
+        unit_type_id=unit_type_id,
+    )
+
+    with session_scope() as session:
+        campaign = session.get(Campaign, campaign_id)
+        if not campaign:
+            raise ValueError('Campaign not found')
+        require_between_sorties(session, campaign, 'buy units')
 
         if campaign_lance_id is not None:
             lance = session.get(CampaignLance, campaign_lance_id)
             if not lance or lance.campaign_id != campaign.id:
                 raise ValueError('Invalid Campaign Lance')
 
-        raw = mul_service.find_unit_in_search_results(
-            search_name,
-            mul_unit_id,
-            faction_id=campaign.mul_faction_id,
-            era_id=campaign.mul_era_id,
-            unit_type_id=unit_type_id,
-        )
         parsed = mul_service.parse_mul_unit(raw)
         if not parsed.point_value:
             raise ValueError('Selected unit has no valid MUL Point Value and cannot be purchased.')

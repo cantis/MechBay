@@ -580,6 +580,8 @@ def reconfigure_omni_from_search(campaign_unit_id: int, mul_unit_id: str, *, cos
         if not unit:
             raise ValueError('Campaign unit not found')
         campaign = session.get(Campaign, unit.campaign_id)
+        if campaign and campaign.ruleset == 'aces':
+            raise ValueError('Aces Omni configuration changes are made while preparing a Sortie')
         if not campaign or campaign.mul_faction_id is None or campaign.mul_era_id is None:
             raise ValueError('Set MUL faction and era on the campaign to change Omni loadouts')
         chassis = unit.class_name or unit.chassis

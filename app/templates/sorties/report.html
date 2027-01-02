@@ -226,6 +226,8 @@
         </table>
     </div>
 </div>
+{% elif sortie.status != 'failed' %}
+<div class="alert alert-info">This Sortie has no report yet. It appears once the After-Sortie is applied.</div>
 {% else %}
 <div class="alert alert-danger">
     This attempt failed. No Story Keywords, casualties, repairs, rearming, pay, pilot advancement or MVP were applied.

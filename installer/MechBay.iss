@@ -61,15 +61,19 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\MechBay.exe"; WorkingDir: "{a
 Filename: "{app}\MechBay.exe"; Description: "Start {#AppName}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-// Keep a copy of the database as it was before this version first touches it.
-procedure CurStepChanged(CurStep: TSetupStep);
+// Keep a copy of the database as it was before this version first touches it. A non-empty
+// result stops the install, before any file is changed.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Database: String;
+  Database, Backup: String;
 begin
-  if CurStep = ssInstall then
+  Result := '';
+  Database := ExpandConstant('{#DataDir}\mechbay.db');
+  Backup := Database + '.before-{#AppVersion}';
+  if FileExists(Database) and not FileExists(Backup) then
   begin
-    Database := ExpandConstant('{#DataDir}\mechbay.db');
-    if FileExists(Database) then
-      CopyFile(Database, Database + '.before-{#AppVersion}', True);
+    if not CopyFile(Database, Backup, True) then
+      Result := 'Could not back up your database to ' + Backup + '. Nothing was changed. '
+        + 'Free some disk space or check the folder, then run the installer again.';
   end;
 end;

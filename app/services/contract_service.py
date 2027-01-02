@@ -609,26 +609,34 @@ def remove_unit_from_contract_roster(contract_id: int, campaign_unit_id: int) ->
         ).scalar_one_or_none()
         if not row:
             return False
-        historical = session.execute(
-            select(SortieUnit)
-            .join(Sortie, SortieUnit.sortie_id == Sortie.id)
-            .where(
-                Sortie.contract_id == contract_id,
-                SortieUnit.campaign_unit_id == campaign_unit_id,
-                Sortie.status.in_(HISTORICAL_SORTIE_STATUSES),
+        historical = (
+            session.execute(
+                select(SortieUnit)
+                .join(Sortie, SortieUnit.sortie_id == Sortie.id)
+                .where(
+                    Sortie.contract_id == contract_id,
+                    SortieUnit.campaign_unit_id == campaign_unit_id,
+                    Sortie.status.in_(HISTORICAL_SORTIE_STATUSES),
+                )
             )
-        ).scalar_one_or_none()
+            .scalars()
+            .first()
+        )
         if historical:
             raise ValueError('Cannot remove a unit referenced by a Ready or later Sortie on this Contract')
-        planning = session.execute(
-            select(SortieUnit)
-            .join(Sortie, SortieUnit.sortie_id == Sortie.id)
-            .where(
-                Sortie.contract_id == contract_id,
-                SortieUnit.campaign_unit_id == campaign_unit_id,
-                Sortie.status == 'planning',
+        planning = (
+            session.execute(
+                select(SortieUnit)
+                .join(Sortie, SortieUnit.sortie_id == Sortie.id)
+                .where(
+                    Sortie.contract_id == contract_id,
+                    SortieUnit.campaign_unit_id == campaign_unit_id,
+                    Sortie.status == 'planning',
+                )
             )
-        ).scalar_one_or_none()
+            .scalars()
+            .first()
+        )
         if planning:
             raise ValueError('Remove this unit from the Planning Sortie first.')
         session.delete(row)
