@@ -9,6 +9,8 @@ a = Analysis(
     datas=[
         ('app/templates', 'app/templates'),
         ('app/static', 'app/static'),
+        ('app/data', 'app/data'),
+        ('pyproject.toml', '.'),  # the app reads its version from here
     ],
     hiddenimports=[
         'sqlalchemy.ext.baked',

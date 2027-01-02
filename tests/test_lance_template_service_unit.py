@@ -29,15 +29,15 @@ def test_create_template_order_preserved(client):
     """Test creating template preserves chassis pattern order."""
     # Act
     template = create_template(
-        name="Test Lance",
-        chassis_patterns=["Atlas", "Warhammer", "Timber Wolf", "Mad Cat"],
-        description="Test description",
+        name='Test Lance',
+        chassis_patterns=['Atlas', 'Warhammer', 'Timber Wolf', 'Mad Cat'],
+        description='Test description',
     )
 
     # Assert
     assert template is not None
-    assert template.name == "Test Lance"
-    assert template.description == "Test description"
+    assert template.name == 'Test Lance'
+    assert template.description == 'Test description'
 
     # Validate order field
     from app.extensions import session_scope
@@ -52,16 +52,16 @@ def test_create_template_order_preserved(client):
         )
 
         assert len(patterns) == 4
-        assert patterns[0].chassis_pattern == "Atlas"
+        assert patterns[0].chassis_pattern == 'Atlas'
         assert patterns[0].order == 0
-        assert patterns[1].chassis_pattern == "Warhammer"
+        assert patterns[1].chassis_pattern == 'Warhammer'
         assert patterns[1].order == 1
-        assert patterns[2].chassis_pattern == "Timber Wolf"
+        assert patterns[2].chassis_pattern == 'Timber Wolf'
         assert patterns[2].order == 2
-        assert patterns[3].chassis_pattern == "Mad Cat"
+        assert patterns[3].chassis_pattern == 'Mad Cat'
         assert patterns[3].order == 3
 
-    validate_expunged_object(template, "id", "name", "description")
+    validate_expunged_object(template, 'id', 'name', 'description')
 
 
 def test_get_template_details_not_found(client):
@@ -99,7 +99,7 @@ def test_get_all_templates_empty(client):
 def test_find_matching_miniature_no_match(client, sample_miniatures):
     """Test finding non-existent pattern returns None."""
     # Act
-    result = find_matching_miniature("NonexistentMech", set())
+    result = find_matching_miniature('NonexistentMech', set())
 
     # Assert
     assert result is None
@@ -108,15 +108,13 @@ def test_find_matching_miniature_no_match(client, sample_miniatures):
 def test_match_template_empty_inventory(client):
     """Test matching template with no miniatures available."""
     # Arrange
-    template = create_template(
-        name="Test Lance", chassis_patterns=["Atlas", "Warhammer", "Timber Wolf", "Mad Cat"]
-    )
+    template = create_template(name='Test Lance', chassis_patterns=['Atlas', 'Warhammer', 'Timber Wolf', 'Mad Cat'])
 
     # Act
     result = match_template_miniatures(template.id, set())
 
     # Assert
-    assert result["matched"] == []
-    assert len(result["missing"]) == 4
-    assert "Atlas" in result["missing"]
-    assert "Warhammer" in result["missing"]
+    assert result['matched'] == []
+    assert len(result['missing']) == 4
+    assert 'Atlas' in result['missing']
+    assert 'Warhammer' in result['missing']

@@ -13,7 +13,7 @@ MechBay has no login system. This is intentional for a local desktop tool.
 **Consequences:**
 - Never add a multi-user feature without also adding authentication and per-user data isolation.
 - Do not expose the development server (`main.py`) to a public or shared network. It binds to `127.0.0.1` only.
-- The Docker / Waitress production server binds to `0.0.0.0:5000`. Apply firewall rules or reverse-proxy ACLs if deploying in a shared environment.
+- The installed app also binds to `127.0.0.1` only. Keep it that way: it is not deployed as a server.
 
 ## CSRF Protection
 
@@ -39,8 +39,8 @@ fetch(url, {
 `SECRET_KEY` signs Flask sessions and CSRF tokens. Rules:
 
 - **Never commit** a real secret key to source control.
-- If `SECRET_KEY` is not set in the environment, the app generates a random ephemeral key on startup and logs a warning. This is acceptable for local desktop use but means sessions are invalidated on every restart.
-- In any persistent deployment (Docker, shared server), set `SECRET_KEY` via environment variable or `.env` file.
+- If `SECRET_KEY` is not set in the environment, the app generates one on first start and saves it to `%APPDATA%\MechBay\secret_key`, which updates and uninstalls leave in place. Delete that file to change the key.
+- The installer ships no `.env` file and no key.
 - `WTF_CSRF_SECRET_KEY` defaults to `SECRET_KEY` if not set separately.
 
 ## Input Validation
@@ -90,7 +90,7 @@ Error handlers return generic messages to the browser; detailed context stays se
 
 ## Database
 
-- SQLite database stored at `%APPDATA%\MechBay\mechbay.db` (Windows desktop) or `/data/mechbay.db` (Docker).
+- SQLite database stored at `%APPDATA%\MechBay\mechbay.db`.
 - The directory is created automatically if it does not exist.
 - There is no Alembic migration history. Schema changes require manual SQL or DB recreation.
 - All queries go through SQLAlchemy ORM — no string-concatenated SQL.

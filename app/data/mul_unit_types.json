@@ -1,12 +1,66 @@
 {
-  "Mech": {"id": 18, "name": "BattleMech"},
-  "BattleMech": {"id": 18, "name": "BattleMech"},
-  "Vehicle": {"id": 19, "name": "Combat Vehicle"},
-  "Combat Vehicle": {"id": 19, "name": "Combat Vehicle"},
-  "Aerospace": {"id": 17, "name": "Aerospace"},
-  "Infantry": {"id": 21, "name": "Infantry"},
-  "Industrial Mech": {"id": 20, "name": "Industrial Mech"},
-  "Protomech": {"id": 23, "name": "Protomech"},
-  "Support Vehicle": {"id": 24, "name": "Support Vehicle"},
-  "Advanced Aerospace": {"id": 81, "name": "Advanced Aerospace"}
+  "Mech": {
+    "id": 1,
+    "name": "BattleMech"
+  },
+  "BattleMech": {
+    "id": 1,
+    "name": "BattleMech"
+  },
+  "Vehicle": {
+    "id": 4,
+    "name": "Combat Vehicle"
+  },
+  "Combat Vehicle": {
+    "id": 4,
+    "name": "Combat Vehicle"
+  },
+  "OmniVehicle": {
+    "id": 3,
+    "name": "OmniVehicle"
+  },
+  "Aerospace": {
+    "id": 5,
+    "name": "Fighter Craft"
+  },
+  "Aerospace Craft": {
+    "id": 10,
+    "name": "Aerospace Craft"
+  },
+  "Infantry": {
+    "id": 6,
+    "name": "Infantry"
+  },
+  "Battle Armor": {
+    "id": 2,
+    "name": "Battle Armor"
+  },
+  "Industrial Mech": {
+    "id": 7,
+    "name": "IndustrialMech"
+  },
+  "IndustrialMech": {
+    "id": 7,
+    "name": "IndustrialMech"
+  },
+  "Protomech": {
+    "id": 8,
+    "name": "ProtoMech"
+  },
+  "ProtoMech": {
+    "id": 8,
+    "name": "ProtoMech"
+  },
+  "Support Vehicle": {
+    "id": 9,
+    "name": "Support Vehicle"
+  },
+  "Advanced Aerospace": {
+    "id": 10,
+    "name": "Aerospace Craft"
+  },
+  "Advanced Support": {
+    "id": 11,
+    "name": "Advanced Support"
+  }
 }

@@ -36,7 +36,7 @@
         if (ids.length === 0) { alert('No miniatures selected'); return; }
         if (!value) { alert('Please choose a value to apply'); return; }
 
-        fetch('/miniatures/bulk-action', {
+        fetch(appUrl('/miniatures/bulk-action'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
             body: JSON.stringify({ action, ids, value })
@@ -96,7 +96,7 @@
 
     if (seriesSelect && uniqueIdInput && !isPrefilled) {
         seriesSelect.addEventListener('change', function () {
-            fetch('/miniatures/next-id/' + this.value)
+            fetch(appUrl('/miniatures/next-id/') + this.value)
                 .then(r => r.json())
                 .then(data => { uniqueIdInput.value = data.next_id; })
                 .catch(() => {

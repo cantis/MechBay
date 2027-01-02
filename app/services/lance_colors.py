@@ -6,18 +6,18 @@ import random
 
 # Light backgrounds with sufficient contrast for dark text.
 LANCE_HEADER_PALETTE: tuple[str, ...] = (
-    "#ffe4e6",  # rose
-    "#ffedd5",  # orange
-    "#fef9c3",  # yellow
-    "#dcfce7",  # green
-    "#dbeafe",  # blue
-    "#e0e7ff",  # indigo
-    "#f3e8ff",  # purple
-    "#fce7f3",  # pink
-    "#ccfbf1",  # teal
-    "#cffafe",  # cyan
-    "#fae8ff",  # fuchsia
-    "#ecfccb",  # lime
+    '#ffe4e6',  # rose
+    '#ffedd5',  # orange
+    '#fef9c3',  # yellow
+    '#dcfce7',  # green
+    '#dbeafe',  # blue
+    '#e0e7ff',  # indigo
+    '#f3e8ff',  # purple
+    '#fce7f3',  # pink
+    '#ccfbf1',  # teal
+    '#cffafe',  # cyan
+    '#fae8ff',  # fuchsia
+    '#ecfccb',  # lime
 )
 
 

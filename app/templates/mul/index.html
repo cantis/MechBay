@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Master Unit List data</h2>
+<p class="text-muted">The Master Unit List has no API, so MechBay searches a local copy of it.</p>
+
+<div class="card mb-3">
+    <div class="card-header"><h5 class="mb-0">1. Unit list</h5></div>
+    <div class="card-body">
+        <p>{% if has_data %}A unit list is loaded. Import a newer file to replace it; saved card stats are kept.
+            {% else %}<strong>No unit list is loaded yet</strong>, so variant searches will not work.{% endif %}</p>
+        {% if mul_fetch_available %}
+        <form method="post" action="{{ url_for('mul.update_units') }}" class="mb-3"
+            onsubmit="if (!confirm('MechBay will open an Edge window and download the unit list from the MUL. Continue?')) return false; this.querySelector('button').disabled = true; this.querySelector('[role=status]').textContent = 'Downloading. Keep the Edge window open.';">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary">Update unit list from MUL</button>
+            <span class="text-muted ms-2" role="status"></span>
+        </form>
+        <p class="small text-muted mb-1">Or import a data file you saved yourself:</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('mul.import_data') }}" enctype="multipart/form-data" class="row g-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-6"><input type="file" name="data_file" accept=".json,application/json" class="form-control" required></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Import</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h5 class="mb-0">2. Card stats</h5></div>
+    <div class="card-body">
+        <p>Drag this button to your bookmarks bar once:
+            <a class="btn btn-sm btn-outline-primary ms-2" href="javascript:{{ bookmarklet|urlencode }}"
+                onclick="return false;">Copy MUL stats</a></p>
+        <p>Then, for each variant: open its MUL page, click the bookmark, and paste here. Each variant is needed only once.</p>
+        <form method="post" action="{{ url_for('mul.save_card_stats') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="statsPaste" class="form-label">Copied stats</label>
+            <textarea id="statsPaste" name="paste" class="form-control font-monospace" rows="3" required></textarea>
+            <button type="submit" class="btn btn-primary mt-2">Save stats</button>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h5 class="mb-0">Variants in use without card stats</h5></div>
+    <ul class="list-group list-group-flush">
+        {% for card in missing %}
+        <li class="list-group-item d-flex justify-content-between">
+            <span>{{ card.name }}</span>
+            <span>
+                {% if card.url %}<a class="me-3" href="{{ card.url }}" target="_blank" rel="noopener noreferrer">Open on MUL</a>{% endif %}
+                {% if mul_fetch_available and card.url %}
+                <form method="post" class="d-inline me-2" action="{{ url_for('mul.fetch_card_stats', unit_id=card.unit_id) }}"
+                    onsubmit="return confirm('MechBay will open an Edge window to read this unit from the MUL. Continue?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Fetch from MUL</button>
+                </form>
+                {% endif %}
+                <a href="{{ url_for('mul.manual_card_stats', unit_id=card.unit_id) }}">Enter by hand</a>
+            </span>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">None</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h5 class="mb-0">Saved card stats</h5></div>
+    <ul class="list-group list-group-flush">
+        {% for card in saved %}
+        <li class="list-group-item d-flex justify-content-between">
+            <span>{{ card.name }}</span>
+            <a href="{{ url_for('mul.manual_card_stats', unit_id=card.unit_id) }}">Edit</a>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">None</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

@@ -16,8 +16,8 @@ def run_migrations():
 
     init_db(app)
 
-    print("Database tables created successfully")
+    print('Database tables created successfully')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     run_migrations()

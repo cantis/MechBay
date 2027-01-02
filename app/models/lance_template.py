@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 class LanceTemplate(Base):
-    __tablename__ = "lance_templates"
+    __tablename__ = 'lance_templates'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
@@ -20,15 +20,15 @@ class LanceTemplate(Base):
 
     # Relationships
     miniatures: Mapped[list[LanceTemplateMiniature]] = relationship(
-        "LanceTemplateMiniature",
-        back_populates="template",
-        cascade="all, delete-orphan",
-        order_by="LanceTemplateMiniature.order",
+        'LanceTemplateMiniature',
+        back_populates='template',
+        cascade='all, delete-orphan',
+        order_by='LanceTemplateMiniature.order',
     )
 
     def to_dict(self) -> dict:
         return {
-            "id": self.id,
-            "name": self.name,
-            "description": self.description,
+            'id': self.id,
+            'name': self.name,
+            'description': self.description,
         }

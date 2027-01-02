@@ -21,24 +21,24 @@ def convert_csv_to_json(csv_path: str, json_path: str) -> int:
     output = Path(json_path)
     if output.exists():
         try:
-            with output.open(encoding="utf-8") as jf:
+            with output.open(encoding='utf-8') as jf:
                 data = json.load(jf)
                 for m in data:
-                    if isinstance(m.get("unique_id"), int):
-                        existing_ids.add(m["unique_id"])
+                    if isinstance(m.get('unique_id'), int):
+                        existing_ids.add(m['unique_id'])
         except Exception:
             pass
 
     next_id = max(existing_ids) + 1 if existing_ids else 1
 
-    with csv_file.open(encoding="utf-8") as f:
+    with csv_file.open(encoding='utf-8') as f:
         reader = csv.DictReader(f)
 
         for row in reader:
-            unit = row.get("Unit", "").strip()
-            series = row.get("Series", "").strip()
-            id_number = row.get("ID Number", "").strip()
-            prefix = row.get("Prefix", "").strip()
+            unit = row.get('Unit', '').strip()
+            series = row.get('Series', '').strip()
+            id_number = row.get('ID Number', '').strip()
+            prefix = row.get('Prefix', '').strip()
 
             # Skip empty rows (no unit name)
             if not unit:
@@ -55,27 +55,27 @@ def convert_csv_to_json(csv_path: str, json_path: str) -> int:
 
             # If prefix is missing, leave it blank
             if not prefix:
-                prefix = ""
+                prefix = ''
 
             miniature = {
-                "unique_id": unique_id,
-                "prefix": prefix,
-                "chassis": unit,
-                "type": "Mech",  # All appear to be mechs based on the data
-                "status": None,
-                "tray_id": None,
-                "notes": f"Series {series}" if series else None,
+                'unique_id': unique_id,
+                'prefix': prefix,
+                'chassis': unit,
+                'type': 'Mech',  # All appear to be mechs based on the data
+                'status': None,
+                'tray_id': None,
+                'notes': f'Series {series}' if series else None,
             }
 
             miniatures.append(miniature)
 
     # Write JSON
 
-    output.write_text(json.dumps(miniatures, indent=2), encoding="utf-8")
+    output.write_text(json.dumps(miniatures, indent=2), encoding='utf-8')
 
     return len(miniatures)
 
 
-if __name__ == "__main__":
-    count = convert_csv_to_json("original.csv", "original_import.json")
-    print(f"Converted {count} miniatures to original_import.json")
+if __name__ == '__main__':
+    count = convert_csv_to_json('original.csv', 'original_import.json')
+    print(f'Converted {count} miniatures to original_import.json')

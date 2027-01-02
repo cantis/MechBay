@@ -60,15 +60,8 @@ The server will start on `http://127.0.0.1:5001` and automatically open in your 
 
 ### Environment Configuration
 
-Create a `.env` file in the project root to customize settings:
-
-```env
-SECRET_KEY=your-secret-key-here
-DATABASE_URL=sqlite:///custom/path/to/database.db
-DEBUG=true
-```
-
-See `.env.example` for all available options.
+No `.env` file is needed. MechBay generates its signing key on first start. To override a
+setting, copy `.env.example` to `.env` and uncomment the line you want.
 
 ## Architecture Patterns
 
@@ -169,9 +162,10 @@ MechBay/
 ├── Docs/                     # Documentation
 ├── main.py                   # Application entry point
 ├── mechbay.spec              # PyInstaller configuration
-├── build.ps1                 # Build and packaging script
+├── Build-Installer.ps1       # Build and packaging script
+├── installer/                # Inno Setup installer definition
 ├── pyproject.toml            # Project metadata and dependencies
-└── .env.example              # Environment variable template
+└── .env.example              # Optional settings template
 ```
 
 ## Database Operations
@@ -265,26 +259,26 @@ uv run python main.py
 ### Production Build
 
 ```powershell
-# Run automated build script (bumps version, builds, packages)
-.\build.ps1
+.\Build-Installer.ps1            # bump the patch version and build
+.\Build-Installer.ps1 -NoBump    # rebuild the current version
 ```
 
-Build script automates:
-1. Bump patch version in `pyproject.toml` via `uv version --bump patch`
-2. Extract new version number
-3. Sync dependencies with `uv sync`
-4. Build executable with PyInstaller using `mechbay.spec`
-5. Create distribution folder `dist/MechBay_vX.Y.Z/` with:
-   - Executable folder
-   - `.env.example` file
-   - `README.txt` with user instructions
-6. Create ZIP archive `dist/MechBay_vX.Y.Z.zip` for distribution
+Requires Inno Setup 6 (`winget install JRSoftware.InnoSetup`). The script:
+1. Bumps the patch version in `pyproject.toml` (unless `-NoBump`)
+2. Syncs dependencies with `uv sync`
+3. Builds the executable folder `dist/MechBay/` with PyInstaller using `mechbay.spec`
+4. Packages it with `installer/MechBay.iss` as `dist/MechBay-Setup-X.Y.Z.exe`
+
+The installer installs per user to `%LOCALAPPDATA%\Programs\MechBay`. Running a newer one closes
+MechBay, replaces the installed files, and backs up the database to
+`mechbay.db.before-X.Y.Z`. Schema changes are applied when the new version first starts. Do not
+change the `AppId`, which is how an existing install is found.
 
 ### PyInstaller Configuration
 
 The `mechbay.spec` file configures:
 - **Entry point**: `main.py`
-- **Data files**: `app/templates/` directory bundled
+- **Data files**: `app/templates/`, `app/static/`, `app/data/` and `pyproject.toml` (for the version)
 - **Hidden imports**: SQLAlchemy, Waitress, Flask, dotenv
 - **Build mode**: Single-folder distribution (COLLECT)
 - **Console**: Enabled (shows startup messages and logs)
@@ -301,6 +295,8 @@ uv run pyinstaller mechbay.spec --clean
 
 # Executable located in: dist/MechBay/MechBay.exe
 ```
+
+These commands skip the installer.
 
 ## Continuous Integration & Deployment
 
@@ -325,12 +321,11 @@ This ensures code quality and prevents regressions from being merged.
 **Actions**:
 1. Sets up Python 3.13 and UV environment
 2. Installs dependencies and PyInstaller
-3. Extracts version from git tag
-4. Builds Windows executable with PyInstaller
-5. Creates distribution folder with executable, `.env.example`, and user README
-6. Creates ZIP archive `MechBay_vX.Y.Z-windows.zip`
-7. Uploads ZIP to GitHub release as downloadable asset
-8. Stores build artifacts for 30 days
+3. Sets the version from the git tag
+4. Installs Inno Setup if the runner lacks it
+5. Runs `Build-Installer.ps1 -NoBump`
+6. Uploads `MechBay-Setup-X.Y.Z.exe` to the GitHub release
+7. Stores it as a build artifact for 30 days
 
 ### Creating a Release
 
@@ -351,17 +346,17 @@ git push
 # 3. Set title: Release v0.1.1
 # 4. Add release notes describing changes
 # 5. Click "Publish release"
-# GitHub Actions automatically builds and attaches Windows ZIP
+# GitHub Actions automatically builds and attaches the installer
 ```
 
 ### Distributing to Users
 
-After release is published with attached ZIP:
+After the release is published with the installer attached:
 
 1. Share GitHub release URL with users (e.g., your brothers)
-2. They download `MechBay_vX.Y.Z-windows.zip` from release page
-3. Extract and run `MechBay.exe`
-4. Application runs with no additional setup required
+2. They download `MechBay-Setup-X.Y.Z.exe` from the release page
+3. They run it, both to install and to update
+4. No additional setup is required
 
 ### Monitoring Builds
 
@@ -488,14 +483,10 @@ Returns JSON with app status and version:
        db_dir = Path.home() / ".local" / "share" / "mechbay"
    ```
 
-### Deployment Options
+### Deployment
 
-**Current**: Waitress WSGI server (Windows-focused)
-
-**Alternatives**:
-- **Gunicorn**: Industry standard, but Linux/macOS only
-- **Docker**: Containerized deployment, cross-platform
-- **Cloud**: Deploy to Heroku, Railway, Render, etc.
+MechBay ships as an installed Windows app served by Waitress on `127.0.0.1`. There is no
+server or container deployment.
 
 ### Database Migrations
 

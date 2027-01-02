@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from io import BytesIO
+from typing import Any
 
 import structlog
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, url_for
@@ -19,43 +20,43 @@ from ..services.mul_service import get_eras, get_factions
 
 logger = structlog.get_logger()
 
-bp = Blueprint("forces", __name__, url_prefix="/forces")
+bp = Blueprint('forces', __name__, url_prefix='/forces')
 
 
-@bp.route("")
+@bp.route('')
 def list_forces():
     """List all forces with active indicator."""
     forces = force_service.get_all_forces()
     active_force = force_service.get_active_force()
     jeff_force_ids = alpha_strike_service.get_configured_force_ids([f.id for f in forces])
     return render_template(
-        "forces/list.html",
+        'forces/list.html',
         forces=forces,
         active_force=active_force,
         jeff_force_ids=jeff_force_ids,
     )
 
 
-@bp.route("/create", methods=["POST"])
+@bp.route('/create', methods=['POST'])
 def create():
     """Create a new force."""
-    name = request.form.get("name", "").strip()
+    name = request.form.get('name', '').strip()
     if not name:
-        flash("Force name is required", "danger")
-        return redirect(url_for("forces.list_forces"))
+        flash('Force name is required', 'danger')
+        return redirect(url_for('forces.list_forces'))
 
     force = force_service.create_force(name)
-    flash(f"Force '{force.name}' created and activated", "success")
-    return redirect(url_for("forces.detail", id=force.id))
+    flash(f"Force '{force.name}' created and activated", 'success')
+    return redirect(url_for('forces.detail', id=force.id))
 
 
-@bp.route("/<int:id>")
+@bp.route('/<int:id>')
 def detail(id: int):  # noqa: A002
     """View force detail with lances."""
     force = force_service.get_force_by_id(id)
     if not force:
-        flash("Force not found", "danger")
-        return redirect(url_for("forces.list_forces"))
+        flash('Force not found', 'danger')
+        return redirect(url_for('forces.list_forces'))
 
     templates = lance_template_service.get_all_templates()
     as_config = alpha_strike_service.get_alpha_strike_force(id)
@@ -66,7 +67,7 @@ def detail(id: int):  # noqa: A002
     inventory_summary = force_service.summarize_inventory_candidates(inventory_candidates)
 
     return render_template(
-        "forces/detail.html",
+        'forces/detail.html',
         force=force,
         templates=templates,
         as_config=as_config,
@@ -81,178 +82,178 @@ def detail(id: int):  # noqa: A002
     )
 
 
-@bp.route("/<int:id>/inventory-faction", methods=["POST"])
+@bp.route('/<int:id>/inventory-faction', methods=['POST'])
 def set_inventory_faction(id: int):  # noqa: A002
     """Set or clear the inventory faction for force building."""
-    faction = request.form.get("inventory_faction", "").strip()
-    if faction.lower() == "none":
+    faction = request.form.get('inventory_faction', '').strip()
+    if faction.lower() == 'none':
         faction = None
 
     force = force_service.set_inventory_faction(id, faction or None)
     if not force:
-        flash("Force not found", "danger")
-        return redirect(url_for("forces.list_forces"))
+        flash('Force not found', 'danger')
+        return redirect(url_for('forces.list_forces'))
 
     if force.inventory_faction == INVENTORY_FACTION_ALL:
-        flash("Inventory faction set to All (showing every miniature)", "success")
+        flash('Inventory faction set to All (showing every miniature)', 'success')
     elif force.inventory_faction:
-        flash(f'Inventory faction set to "{force.inventory_faction}"', "success")
+        flash(f'Inventory faction set to "{force.inventory_faction}"', 'success')
     else:
-        flash("Inventory faction cleared", "info")
-    return redirect(f"{url_for('forces.detail', id=id)}#force-building")
+        flash('Inventory faction cleared', 'info')
+    return redirect(f'{url_for("forces.detail", id=id)}#force-building')
 
 
-@bp.route("/<int:id>/activate", methods=["POST"])
+@bp.route('/<int:id>/activate', methods=['POST'])
 def activate(id: int):  # noqa: A002
     """Activate a specific force."""
     force = force_service.switch_force(id)
     if force:
-        flash(f"Force '{force.name}' activated", "success")
+        flash(f"Force '{force.name}' activated", 'success')
     else:
-        flash("Force not found", "danger")
-    return redirect(url_for("forces.list_forces"))
+        flash('Force not found', 'danger')
+    return redirect(url_for('forces.list_forces'))
 
 
-@bp.route("/deactivate-all", methods=["POST"])
+@bp.route('/deactivate-all', methods=['POST'])
 def deactivate_all():
     """Deactivate all forces (clear active selection)."""
     force_service.deactivate_all_forces()
-    flash("Active force cleared", "info")
-    return redirect(url_for("forces.list_forces"))
+    flash('Active force cleared', 'info')
+    return redirect(url_for('forces.list_forces'))
 
 
-@bp.route("/<int:id>/rename", methods=["POST"])
+@bp.route('/<int:id>/rename', methods=['POST'])
 def rename(id: int):  # noqa: A002
     """Rename a force."""
     data = request.get_json()
-    new_name = data.get("name", "").strip()
+    new_name = data.get('name', '').strip()
 
     if not new_name:
-        return jsonify({"success": False, "error": "Name is required"}), 400
+        return jsonify({'success': False, 'error': 'Name is required'}), 400
 
     force = force_service.rename_force(id, new_name)
     if force:
-        return jsonify({"success": True, "name": force.name}), 200
+        return jsonify({'success': True, 'name': force.name}), 200
     else:
-        return jsonify({"success": False, "error": "Force not found"}), 404
+        return jsonify({'success': False, 'error': 'Force not found'}), 404
 
 
-@bp.route("/<int:id>/add-miniature", methods=["POST"])
+@bp.route('/<int:id>/add-miniature', methods=['POST'])
 def add_miniature(id: int):  # noqa: A002
     """Add a miniature to a lance (JSON API or form submission)."""
     is_json = request.is_json
     data = request.get_json(silent=True) or request.form
-    miniature_id = data.get("miniature_id")
-    lance_id = data.get("lance_id")
+    miniature_id = data.get('miniature_id')
+    lance_id = data.get('lance_id')
 
     if not miniature_id or not lance_id:
-        logger.warning("add_miniature_missing_params")
+        logger.warning('add_miniature_missing_params')
         if is_json:
-            return jsonify({"success": False, "error": "Missing parameters"}), 400
-        flash("Missing parameters", "danger")
-        return redirect(url_for("miniatures.list_miniatures"))
+            return jsonify({'success': False, 'error': 'Missing parameters'}), 400
+        flash('Missing parameters', 'danger')
+        return redirect(url_for('miniatures.list_miniatures'))
 
     try:
         miniature_id_int = int(miniature_id)
         lance_id_int = int(lance_id)
     except (TypeError, ValueError):
-        logger.warning("add_miniature_invalid_params", miniature_id=miniature_id, lance_id=lance_id)
+        logger.warning('add_miniature_invalid_params', miniature_id=miniature_id, lance_id=lance_id)
         if is_json:
-            return jsonify({"success": False, "error": "Invalid miniature or lance ID"}), 400
-        flash("Invalid miniature or lance ID", "danger")
-        return redirect(url_for("miniatures.list_miniatures"))
+            return jsonify({'success': False, 'error': 'Invalid miniature or lance ID'}), 400
+        flash('Invalid miniature or lance ID', 'danger')
+        return redirect(url_for('miniatures.list_miniatures'))
 
     result = force_service.add_miniature_to_lance(miniature_id_int, lance_id_int)
 
     if is_json:
-        if result["success"]:
+        if result['success']:
             return jsonify(result), 200
         else:
             return jsonify(result), 400
     else:
-        if result["success"]:
-            flash("Miniature added to lance", "success")
+        if result['success']:
+            flash('Miniature added to lance', 'success')
         else:
-            flash(result.get("error", "Failed to add miniature"), "danger")
+            flash(result.get('error', 'Failed to add miniature'), 'danger')
 
-        if data.get("return_to_force"):
-            anchor = (data.get("return_anchor") or "force-building").strip().lstrip("#")
-            return redirect(f"{url_for('forces.detail', id=id)}#{anchor}")
+        if data.get('return_to_force'):
+            anchor = (data.get('return_anchor') or 'force-building').strip().lstrip('#')
+            return redirect(f'{url_for("forces.detail", id=id)}#{anchor}')
 
         # Preserve filter parameters when redirecting back to miniatures list
-        return_params = {}
-        if data.get("return_q"):
-            return_params["q"] = data.get("return_q")
-        if data.get("return_sort"):
-            return_params["sort"] = data.get("return_sort")
-        if data.get("return_direction"):
-            return_params["direction"] = data.get("return_direction")
+        return_params: dict[str, Any] = {}
+        if data.get('return_q'):
+            return_params['q'] = data.get('return_q')
+        if data.get('return_sort'):
+            return_params['sort'] = data.get('return_sort')
+        if data.get('return_direction'):
+            return_params['direction'] = data.get('return_direction')
         # Always include series and faction, even if "All"
-        return_params["series"] = data.get("return_series", "All")
-        return_params["faction"] = data.get("return_faction", "All")
+        return_params['series'] = data.get('return_series', 'All')
+        return_params['faction'] = data.get('return_faction', 'All')
 
-        return redirect(url_for("miniatures.list_miniatures", **return_params))
+        return redirect(url_for('miniatures.list_miniatures', **return_params))
 
 
-@bp.route("/<int:id>/remove-miniature", methods=["POST"])
+@bp.route('/<int:id>/remove-miniature', methods=['POST'])
 def remove_miniature(id: int):  # noqa: A002
     """Remove a miniature from the force (JSON API or form submission)."""
     is_json = request.is_json
     data = request.get_json(silent=True) or request.form
-    miniature_id = data.get("miniature_id")
+    miniature_id = data.get('miniature_id')
 
     if not miniature_id:
         if is_json:
-            return jsonify({"success": False, "error": "Missing miniature_id"}), 400
-        flash("Missing miniature ID", "danger")
-        return redirect(url_for("forces.detail", id=id))
+            return jsonify({'success': False, 'error': 'Missing miniature_id'}), 400
+        flash('Missing miniature ID', 'danger')
+        return redirect(url_for('forces.detail', id=id))
 
     try:
         miniature_id_int = int(miniature_id)
     except (TypeError, ValueError):
-        logger.warning("remove_miniature_invalid_id", miniature_id=miniature_id)
+        logger.warning('remove_miniature_invalid_id', miniature_id=miniature_id)
         if is_json:
-            return jsonify({"success": False, "error": "Invalid miniature ID"}), 400
-        flash("Invalid miniature ID", "danger")
-        return redirect(url_for("forces.detail", id=id))
+            return jsonify({'success': False, 'error': 'Invalid miniature ID'}), 400
+        flash('Invalid miniature ID', 'danger')
+        return redirect(url_for('forces.detail', id=id))
 
     success = force_service.remove_miniature_from_force(miniature_id_int, id)
 
     if success:
-        logger.info("miniature_removed_from_force", miniature_id=miniature_id_int, force_id=id)
-        flash("Miniature Removed", "success")
+        logger.info('miniature_removed_from_force', miniature_id=miniature_id_int, force_id=id)
+        flash('Miniature Removed', 'success')
     else:
-        flash("Miniature not found in force", "danger")
+        flash('Miniature not found in force', 'danger')
 
     if is_json:
         if success:
-            return jsonify({"success": True}), 200
+            return jsonify({'success': True}), 200
         else:
-            return jsonify({"success": False, "error": "Miniature not found in force"}), 404
+            return jsonify({'success': False, 'error': 'Miniature not found in force'}), 404
     else:
-        return redirect(url_for("forces.detail", id=id))
+        return redirect(url_for('forces.detail', id=id))
 
 
-@bp.route("/<int:id>/lances/create", methods=["POST"])
+@bp.route('/<int:id>/lances/create', methods=['POST'])
 def create_lance(id: int):  # noqa: A002
     """Create an empty lance in the force."""
-    name = request.form.get("name", "").strip() or None
+    name = request.form.get('name', '').strip() or None
 
     lance = force_service.create_empty_lance(id, name)
     if lance:
-        flash(f"Lance '{lance.name or 'Unnamed'}' created", "success")
+        flash(f"Lance '{lance.name or 'Unnamed'}' created", 'success')
     else:
-        flash("Force not found", "danger")
+        flash('Force not found', 'danger')
 
-    return redirect(url_for("forces.detail", id=id))
+    return redirect(url_for('forces.detail', id=id))
 
 
-@bp.route("/<int:id>/lances/from-template", methods=["POST"])
+@bp.route('/<int:id>/lances/from-template', methods=['POST'])
 def create_lance_from_template(id: int):  # noqa: A002
     """Create lance from template with miniature matching."""
-    template_id = request.form.get("template_id")
+    template_id = request.form.get('template_id')
     if not template_id:
-        return jsonify({"success": False, "error": "Missing template_id"}), 400
+        return jsonify({'success': False, 'error': 'Missing template_id'}), 400
 
     # Get currently assigned miniatures in this force
     assigned_ids = force_service.get_miniatures_in_force(id)
@@ -261,64 +262,62 @@ def create_lance_from_template(id: int):  # noqa: A002
     try:
         template_id_int = int(template_id)
     except (TypeError, ValueError):
-        return jsonify({"success": False, "error": "Invalid template ID"}), 400
+        return jsonify({'success': False, 'error': 'Invalid template ID'}), 400
 
-    match_result = lance_template_service.match_template_miniatures(
-        template_id_int, exclude_ids=assigned_ids
-    )
+    match_result = lance_template_service.match_template_miniatures(template_id_int, exclude_ids=assigned_ids)
 
     # If all matched or user confirmed partial
-    confirm = request.form.get("confirm") == "true"
+    confirm = request.form.get('confirm') == 'true'
 
-    if match_result["missing"] and not confirm:
+    if match_result['missing'] and not confirm:
         # Return missing list for confirmation
         return jsonify(
             {
-                "success": False,
-                "needs_confirmation": True,
-                "matched_count": len(match_result["matched"]),
-                "missing": match_result["missing"],
-                "template_name": match_result["template_name"],
+                'success': False,
+                'needs_confirmation': True,
+                'matched_count': len(match_result['matched']),
+                'missing': match_result['missing'],
+                'template_name': match_result['template_name'],
             }
         ), 200
 
     # Create lance with matched miniatures
-    lance_name = request.form.get("name") or match_result["template_name"]
+    lance_name = request.form.get('name') or match_result['template_name']
     lance = force_service.create_empty_lance(id, lance_name)
 
     if not lance:
-        return jsonify({"success": False, "error": "Force not found"}), 404
+        return jsonify({'success': False, 'error': 'Force not found'}), 404
 
     # Add matched miniatures
-    for idx, (_, mini_id, _) in enumerate(match_result["matched"]):
+    for idx, (_, mini_id, _) in enumerate(match_result['matched']):
         force_service.add_miniature_to_lance(mini_id, lance.id, position=idx)
 
-    flash(f"Lance '{lance_name}' created with {len(match_result['matched'])} miniatures", "success")
+    flash(f"Lance '{lance_name}' created with {len(match_result['matched'])} miniatures", 'success')
 
-    if match_result["missing"]:
-        flash(f"Missing: {', '.join(match_result['missing'])}", "warning")
+    if match_result['missing']:
+        flash(f'Missing: {", ".join(match_result["missing"])}', 'warning')
 
-    return jsonify({"success": True, "lance_id": lance.id}), 200
+    return jsonify({'success': True, 'lance_id': lance.id}), 200
 
 
-@bp.route("/<int:id>/lances/<int:lance_id>/delete", methods=["POST"])
+@bp.route('/<int:id>/lances/<int:lance_id>/delete', methods=['POST'])
 def delete_lance(id: int, lance_id: int):  # noqa: A002
     """Delete a lance."""
     success = force_service.delete_lance(lance_id)
     if success:
-        logger.info("lance_deleted_via_ui", force_id=id, lance_id=lance_id)
-        flash("Lance deleted", "info")
+        logger.info('lance_deleted_via_ui', force_id=id, lance_id=lance_id)
+        flash('Lance deleted', 'info')
     else:
-        flash("Lance not found", "danger")
+        flash('Lance not found', 'danger')
 
-    return redirect(url_for("forces.detail", id=id))
+    return redirect(url_for('forces.detail', id=id))
 
 
-@bp.route("/<int:id>/lances/<int:lance_id>/rename", methods=["POST"])
+@bp.route('/<int:id>/lances/<int:lance_id>/rename', methods=['POST'])
 def rename_lance(id: int, lance_id: int):  # noqa: A002
     """Rename a lance (JSON API)."""
     data = request.get_json() or request.form
-    new_name = data.get("name", "").strip() or None
+    new_name = data.get('name', '').strip() or None
 
     from ..extensions import session_scope
     from ..models.lance import Lance
@@ -326,94 +325,92 @@ def rename_lance(id: int, lance_id: int):  # noqa: A002
     with session_scope() as session:
         lance = session.get(Lance, lance_id)
         if not lance or lance.force_id != id:
-            return jsonify({"success": False, "error": "Lance not found"}), 404
+            return jsonify({'success': False, 'error': 'Lance not found'}), 404
 
         lance.name = new_name
         session.flush()
 
-        return jsonify({"success": True, "name": lance.name}), 200
+        return jsonify({'success': True, 'name': lance.name}), 200
 
 
-@bp.route("/<int:id>/move-miniature", methods=["POST"])
+@bp.route('/<int:id>/move-miniature', methods=['POST'])
 def move_miniature(id: int):  # noqa: A002
     """Move miniature between lances (drag-drop handler, JSON API)."""
     data = request.get_json() or request.form
-    miniature_id = data.get("miniature_id")
-    target_lance_id = data.get("target_lance_id")
-    position = data.get("position", 0)
+    miniature_id = data.get('miniature_id')
+    target_lance_id = data.get('target_lance_id')
+    position = data.get('position', 0)
 
     if not miniature_id or not target_lance_id:
-        return jsonify({"success": False, "error": "Missing parameters"}), 400
+        return jsonify({'success': False, 'error': 'Missing parameters'}), 400
 
     try:
         miniature_id_int = int(miniature_id)
         target_lance_id_int = int(target_lance_id)
         position_int = int(position)
     except (TypeError, ValueError):
-        return jsonify({"success": False, "error": "Invalid parameters"}), 400
+        return jsonify({'success': False, 'error': 'Invalid parameters'}), 400
 
-    result = force_service.move_miniature_between_lances(
-        miniature_id_int, target_lance_id_int, position_int
-    )
+    result = force_service.move_miniature_between_lances(miniature_id_int, target_lance_id_int, position_int)
 
-    return jsonify(result), 200 if result["success"] else 400
+    return jsonify(result), 200 if result['success'] else 400
 
 
-@bp.route("/<int:id>/export/jeff")
+@bp.route('/<int:id>/export/jeff')
 def export_jeff(id: int):  # noqa: A002
     """Export all lances to Jeff's BT Tools JSON (one file per lance, zipped)."""
     try:
         zip_bytes, filename = jeff_export_service.export_jeff_force_zip(id)
         return send_file(
             BytesIO(zip_bytes),
-            mimetype="application/zip",
+            mimetype='application/zip',
             as_attachment=True,
             download_name=filename,
         )
     except JeffExportError as e:
-        flash(str(e), "danger")
-        return redirect(url_for("forces.detail", id=id))
+        flash(str(e), 'danger')
+        return redirect(url_for('forces.detail', id=id))
 
 
-@bp.route("/<int:id>/lances/<int:lance_id>/export/jeff")
+@bp.route('/<int:id>/lances/<int:lance_id>/export/jeff')
 def export_lance_jeff(id: int, lance_id: int):  # noqa: A002
     """Export one lance to Jeff's BT Tools JSON."""
     force = force_service.get_force_by_id(id)
     if not force:
-        flash("Force not found", "danger")
-        return redirect(url_for("forces.list_forces"))
+        flash('Force not found', 'danger')
+        return redirect(url_for('forces.list_forces'))
 
     if not any(lance.id == lance_id for lance in force.lances):
-        flash("Lance not found in this force", "danger")
-        return redirect(url_for("forces.detail", id=id))
+        flash('Lance not found in this force', 'danger')
+        return redirect(url_for('forces.detail', id=id))
 
     try:
         json_string, filename = jeff_export_service.export_jeff_lance(lance_id)
         return send_file(
-            BytesIO(json_string.encode("utf-8")),
-            mimetype="application/json",
+            BytesIO(json_string.encode('utf-8')),
+            mimetype='application/json',
             as_attachment=True,
             download_name=filename,
         )
     except JeffExportError as e:
-        flash(str(e), "danger")
-        return redirect(url_for("forces.detail", id=id))
+        flash(str(e), 'danger')
+        return redirect(url_for('forces.detail', id=id))
 
 
-@bp.route("/<int:id>/report")
+@bp.route('/<int:id>/report')
 def print_report(id: int):  # noqa: A002
     """Generate printable force report."""
     force = force_service.get_force_by_id(id)
     if not force:
-        flash("Force not found", "danger")
-        return redirect(url_for("forces.list_forces"))
+        flash('Force not found', 'danger')
+        return redirect(url_for('forces.list_forces'))
 
     as_config = alpha_strike_service.get_alpha_strike_force(id)
     as_summary = alpha_strike_service.get_force_summary(id) if as_config else None
     as_assignments = alpha_strike_service.get_assignments_for_force(id) if as_config else {}
 
     return render_template(
-        "forces/report.html",
+        'forces/report.html',
         force=force,
         now=datetime.now(),
         as_config=as_config,
@@ -422,14 +419,14 @@ def print_report(id: int):  # noqa: A002
     )
 
 
-@bp.route("/<int:id>/delete", methods=["POST"])
+@bp.route('/<int:id>/delete', methods=['POST'])
 def delete(id: int):  # noqa: A002
     """Delete a force."""
     success = force_service.delete_force(id)
     if success:
-        logger.info("force_deleted_via_ui", force_id=id)
-        flash("Force deleted", "info")
+        logger.info('force_deleted_via_ui', force_id=id)
+        flash('Force deleted', 'info')
     else:
-        flash("Force not found", "danger")
+        flash('Force not found', 'danger')
 
-    return redirect(url_for("forces.list_forces"))
+    return redirect(url_for('forces.list_forces'))

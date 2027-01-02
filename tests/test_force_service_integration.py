@@ -54,9 +54,9 @@ def test_db_rejects_two_active_forces(client):
 
     session = db_session()
     try:
-        session.add(Force(name="Force A", is_active=True))
+        session.add(Force(name='Force A', is_active=True))
         session.flush()
-        session.add(Force(name="Force B", is_active=True))
+        session.add(Force(name='Force B', is_active=True))
         with pytest.raises(IntegrityError):
             session.flush()
     finally:
@@ -68,7 +68,7 @@ def test_db_rejects_two_active_forces(client):
 def test_get_all_forces_ordering(client, multiple_forces):
     """Test forces are ordered by is_active desc, created_at desc."""
     # Arrange - Switch active to middle force
-    switch_force(multiple_forces["Wolf Hunters"])
+    switch_force(multiple_forces['Wolf Hunters'])
 
     # Act
     forces = get_all_forces()
@@ -76,7 +76,7 @@ def test_get_all_forces_ordering(client, multiple_forces):
     # Assert
     assert len(forces) == 3
     # First should be active Wolf Hunters
-    assert forces[0].name == "Wolf Hunters"
+    assert forces[0].name == 'Wolf Hunters'
     assert forces[0].is_active is True
 
     # Others should be inactive, ordered by creation (newest first)
@@ -105,14 +105,14 @@ def test_delete_force_cascades_to_lances_and_assignments(client, realistic_force
     # Verify cascade deletion
     with session_scope() as session:
         lance_count = session.query(Lance).filter(Lance.force_id == realistic_force).count()
-        assert lance_count == 0, "Lances should be deleted"
+        assert lance_count == 0, 'Lances should be deleted'
 
         fm_count = session.query(ForceMiniature).count()
-        assert fm_count == 0, "ForceMiniatures should be deleted"
+        assert fm_count == 0, 'ForceMiniatures should be deleted'
 
         # Miniatures themselves should still exist
         mini_count = session.query(Miniature).count()
-        assert mini_count >= 16, "Miniatures should not be cascade deleted"
+        assert mini_count >= 16, 'Miniatures should not be cascade deleted'
 
 
 @pytest.mark.slow
@@ -142,7 +142,7 @@ def test_create_lance_auto_calculates_order(client, realistic_force):
     assert len(force.lances) == 4
 
     # Act - Create 5th lance
-    new_lance = create_empty_lance(realistic_force, "Echo Lance")
+    new_lance = create_empty_lance(realistic_force, 'Echo Lance')
 
     # Assert
     assert new_lance.order == 5
@@ -162,9 +162,7 @@ def test_delete_lance_cascades_to_force_miniatures(client, realistic_force):
 
     # Count ForceMiniatures for this lance
     with session_scope() as session:
-        fm_count_before = (
-            session.query(ForceMiniature).filter(ForceMiniature.lance_id == lance_id).count()
-        )
+        fm_count_before = session.query(ForceMiniature).filter(ForceMiniature.lance_id == lance_id).count()
         assert fm_count_before == 4
 
     # Act
@@ -175,9 +173,7 @@ def test_delete_lance_cascades_to_force_miniatures(client, realistic_force):
 
     # Verify ForceMiniatures deleted but Miniatures remain
     with session_scope() as session:
-        fm_count_after = (
-            session.query(ForceMiniature).filter(ForceMiniature.lance_id == lance_id).count()
-        )
+        fm_count_after = session.query(ForceMiniature).filter(ForceMiniature.lance_id == lance_id).count()
         assert fm_count_after == 0
 
         mini_count = session.query(Miniature).count()
@@ -207,8 +203,8 @@ def test_add_miniature_duplicate_prevention(client, realistic_force, sample_mini
     # Try adding same miniature to lance2
     result = add_miniature_to_lance(miniature_id, lance2.id)
 
-    assert result["success"] is False
-    assert "already" in result["error"].lower()
+    assert result['success'] is False
+    assert 'already' in result['error'].lower()
 
 
 @pytest.mark.slow
@@ -221,19 +217,11 @@ def test_remove_miniature_from_force(client, realistic_force):
     from app.models.force_miniature import ForceMiniature
 
     with session_scope() as session:
-        fm = (
-            session.query(ForceMiniature)
-            .filter(ForceMiniature.lance_id == force.lances[1].id)
-            .first()
-        )
+        fm = session.query(ForceMiniature).filter(ForceMiniature.lance_id == force.lances[1].id).first()
         miniature_id = fm.miniature_id
 
         # Count before
-        count_before = (
-            session.query(ForceMiniature)
-            .filter(ForceMiniature.lance_id == force.lances[1].id)
-            .count()
-        )
+        count_before = session.query(ForceMiniature).filter(ForceMiniature.lance_id == force.lances[1].id).count()
 
     # Remove miniature
     result = remove_miniature_from_force(miniature_id, realistic_force)
@@ -241,11 +229,7 @@ def test_remove_miniature_from_force(client, realistic_force):
 
     # Verify count decreased
     with session_scope() as session:
-        count_after = (
-            session.query(ForceMiniature)
-            .filter(ForceMiniature.lance_id == force.lances[1].id)
-            .count()
-        )
+        count_after = session.query(ForceMiniature).filter(ForceMiniature.lance_id == force.lances[1].id).count()
         assert count_after == count_before - 1
 
 
@@ -271,15 +255,11 @@ def test_move_miniature_between_lances(client, realistic_force):
     # Move to lance3 position 3
     result = move_miniature_between_lances(miniature_id, lance3.id, 3)
 
-    assert result["success"] is True
+    assert result['success'] is True
 
     # Verify moved
     with session_scope() as session:
-        fm = (
-            session.query(ForceMiniature)
-            .filter(ForceMiniature.miniature_id == miniature_id)
-            .first()
-        )
+        fm = session.query(ForceMiniature).filter(ForceMiniature.miniature_id == miniature_id).first()
         assert fm.lance_id == lance3.id
         assert fm.order == 3
 
@@ -327,8 +307,8 @@ def test_active_force_unchanged_by_other_operations(client, realistic_force, sam
     assert initial_active.id == realistic_force
 
     # Perform various operations
-    create_empty_lance(realistic_force, "New Lance")
-    rename_force(realistic_force, "Renamed Force")
+    create_empty_lance(realistic_force, 'New Lance')
+    rename_force(realistic_force, 'Renamed Force')
 
     force = get_force_by_id(realistic_force)
     lance = force.lances[0]
@@ -352,37 +332,37 @@ def test_export_force_json_structure_and_filename(client, realistic_force):
     json_str, filename = export_force_to_json(realistic_force)
 
     # Validate filename format
-    assert re.match(r"Force_.+_\d{8}_\d{6}\.mbforce", filename)
+    assert re.match(r'Force_.+_\d{8}_\d{6}\.mbforce', filename)
 
     # Parse and validate JSON structure
     data = json.loads(json_str)
 
-    assert data["schema_version"] == 2
-    assert "force_name" in data
-    assert data["force_name"] == "Clan Wolf Hunters"
+    assert data['schema_version'] == 2
+    assert 'force_name' in data
+    assert data['force_name'] == 'Clan Wolf Hunters'
 
-    assert "export_timestamp" in data
-    assert "inventory_faction" in data
-    assert "lances" in data
-    assert len(data["lances"]) == 4
+    assert 'export_timestamp' in data
+    assert 'inventory_faction' in data
+    assert 'lances' in data
+    assert len(data['lances']) == 4
 
     # Validate lance structure
-    for lance in data["lances"]:
-        assert "name" in lance
-        assert "order" in lance
-        assert "header_color" in lance
-        assert lance["header_color"]
-        assert "miniatures" in lance
-        assert len(lance["miniatures"]) == 4
+    for lance in data['lances']:
+        assert 'name' in lance
+        assert 'order' in lance
+        assert 'header_color' in lance
+        assert lance['header_color']
+        assert 'miniatures' in lance
+        assert len(lance['miniatures']) == 4
 
         # Validate miniature structure
-        for mini in lance["miniatures"]:
-            assert "series" in mini
-            assert "unique_id" in mini
-            assert "prefix" in mini
-            assert "chassis" in mini
-            assert "type" in mini
-            assert "faction" in mini
+        for mini in lance['miniatures']:
+            assert 'series' in mini
+            assert 'unique_id' in mini
+            assert 'prefix' in mini
+            assert 'chassis' in mini
+            assert 'type' in mini
+            assert 'faction' in mini
 
 
 @pytest.mark.slow
@@ -395,19 +375,19 @@ def test_import_force_creates_inactive(client, realistic_force, sample_miniature
     delete_force(realistic_force)
 
     # Import from temp file
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
         f.write(json_str)
         temp_path = f.name
 
     try:
-        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding="utf-8")))
+        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding='utf-8')))
 
-        assert "force_id" in result
-        assert result["imported_miniatures"] == 16
-        assert result["missing_miniatures"] == []
+        assert 'force_id' in result
+        assert result['imported_miniatures'] == 16
+        assert result['missing_miniatures'] == []
 
         # Verify force is inactive
-        imported_force = get_force_by_id(result["force_id"])
+        imported_force = get_force_by_id(result['force_id'])
         assert imported_force.is_active is False
         assert_force_structure(imported_force, expected_lance_count=4, expected_miniature_count=16)
     finally:
@@ -430,20 +410,20 @@ def test_import_force_partial_miniatures_available(client, realistic_force, samp
         delete_miniature(mini_id)
 
     # Import
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
         f.write(json_str)
         temp_path = f.name
 
     try:
-        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding="utf-8")))
+        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding='utf-8')))
 
-        assert result["imported_miniatures"] == 8
-        assert len(result["missing_miniatures"]) == 8
+        assert result['imported_miniatures'] == 8
+        assert len(result['missing_miniatures']) == 8
 
         # Verify missing miniatures list contains series + unique_id
-        for missing in result["missing_miniatures"]:
+        for missing in result['missing_miniatures']:
             if isinstance(missing, dict):
-                assert "series" in missing and "unique_id" in missing
+                assert 'series' in missing and 'unique_id' in missing
             else:
                 assert isinstance(missing, tuple)
                 assert len(missing) == 2
@@ -468,18 +448,18 @@ def test_import_force_no_miniatures_available(client, realistic_force):
         session.query(Miniature).delete()
 
     # Import
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
         f.write(json_str)
         temp_path = f.name
 
     try:
-        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding="utf-8")))
+        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding='utf-8')))
 
-        assert result["imported_miniatures"] == 0
-        assert len(result["missing_miniatures"]) == 16
+        assert result['imported_miniatures'] == 0
+        assert len(result['missing_miniatures']) == 16
 
         # Verify force and lances created but empty
-        imported_force = get_force_by_id(result["force_id"])
+        imported_force = get_force_by_id(result['force_id'])
         assert len(imported_force.lances) == 4
 
         for lance in imported_force.lances:
@@ -489,34 +469,32 @@ def test_import_force_no_miniatures_available(client, realistic_force):
 
 
 @pytest.mark.slow
-@patch("app.services.alpha_strike_service.mul_service.find_unit_in_search_results")
-def test_export_import_v2_restores_force_details(
-    mock_find, client, minimal_force, sample_miniatures
-):
+@patch('app.services.alpha_strike_service.mul_service.find_unit_in_search_results')
+def test_export_import_v2_restores_force_details(mock_find, client, minimal_force, sample_miniatures):
     """Test v2 export/import roundtrip restores inventory faction, colors, and AS config."""
     from app.services import alpha_strike_service
     from app.services.force_service import set_inventory_faction
 
     sample_mul_raw = {
-        "Id": 7563,
-        "Name": "Warhammer WHM-8R",
-        "Class": "Warhammer",
-        "Variant": "WHM-8R",
-        "Tonnage": 70,
-        "BFPointValue": 40,
-        "BFMove": '8"',
-        "BFArmor": 5,
-        "BFStructure": 4,
-        "Type": {"Id": 18, "Name": "BattleMech"},
-        "Role": {"Name": "Brawler"},
+        'Id': 7563,
+        'Name': 'Warhammer WHM-8R',
+        'Class': 'Warhammer',
+        'Variant': 'WHM-8R',
+        'Tonnage': 70,
+        'BFPointValue': 40,
+        'BFMove': '8"',
+        'BFArmor': 5,
+        'BFStructure': 4,
+        'Type': {'Id': 18, 'Name': 'BattleMech'},
+        'Role': {'Name': 'Brawler'},
     }
 
-    set_inventory_faction(minimal_force, "Jade Falcon")
+    set_inventory_faction(minimal_force, 'Jade Falcon')
     mock_find.return_value = sample_mul_raw
     alpha_strike_service.enable_alpha_strike(
         minimal_force,
         mul_faction_id=29,
-        mul_era_id=14,
+        mul_era_id=5,
         point_budget=400,
     )
 
@@ -526,28 +504,28 @@ def test_export_import_v2_restores_force_details(
         alpha_strike_service.assign_variant(
             minimal_force,
             fm.id,
-            sample_mul_raw["Id"],
-            search_name="Warhammer",
+            str(sample_mul_raw['Id']),
+            search_name='Warhammer',
         )
 
     json_str, _ = export_force_to_json(minimal_force)
     data = json.loads(json_str)
-    assert data["schema_version"] == 2
-    assert data["inventory_faction"] == "Jade Falcon"
-    assert data["alpha_strike"]["point_budget"] == 400
-    assert data["lances"][0]["header_color"] == original_color
-    assert data["lances"][0]["miniatures"][0]["alpha_strike"]["variant"] == "WHM-8R"
+    assert data['schema_version'] == 2
+    assert data['inventory_faction'] == 'Jade Falcon'
+    assert data['alpha_strike']['point_budget'] == 400
+    assert data['lances'][0]['header_color'] == original_color
+    assert data['lances'][0]['miniatures'][0]['alpha_strike']['variant'] == 'WHM-8R'
 
     delete_force(minimal_force)
 
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
         f.write(json_str)
         temp_path = f.name
 
     try:
-        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding="utf-8")))
-        imported = get_force_by_id(result["force_id"])
-        assert imported.inventory_faction == "Jade Falcon"
+        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding='utf-8')))
+        imported = get_force_by_id(result['force_id'])
+        assert imported.inventory_faction == 'Jade Falcon'
         assert imported.lances[0].header_color == original_color
 
         as_config = alpha_strike_service.get_alpha_strike_force(imported.id)
@@ -557,7 +535,7 @@ def test_export_import_v2_restores_force_details(
 
         assignments = alpha_strike_service.get_assignments_for_force(imported.id)
         assert len(assignments) == 2
-        assert all(a.variant == "WHM-8R" for a in assignments.values())
+        assert all(a.variant == 'WHM-8R' for a in assignments.values())
     finally:
         Path(temp_path).unlink(missing_ok=True)
 
@@ -574,37 +552,37 @@ def test_import_force_v1_backward_compatible(client, sample_miniatures):
         unique_id = mini.unique_id
 
     v1_data = {
-        "schema_version": 1,
-        "force_name": "Legacy Force",
-        "export_timestamp": "2026-01-01T00:00:00+00:00",
-        "lances": [
+        'schema_version': 1,
+        'force_name': 'Legacy Force',
+        'export_timestamp': '2026-01-01T00:00:00+00:00',
+        'lances': [
             {
-                "name": "Alpha Lance",
-                "order": 1,
-                "miniatures": [
+                'name': 'Alpha Lance',
+                'order': 1,
+                'miniatures': [
                     {
-                        "series": series,
-                        "unique_id": unique_id,
-                        "prefix": mini.prefix,
-                        "chassis": mini.chassis,
-                        "type": mini.type,
-                        "faction": mini.faction,
-                        "tray_id": None,
-                        "order": 0,
+                        'series': series,
+                        'unique_id': unique_id,
+                        'prefix': mini.prefix,
+                        'chassis': mini.chassis,
+                        'type': mini.type,
+                        'faction': mini.faction,
+                        'tray_id': None,
+                        'order': 0,
                     }
                 ],
             }
         ],
     }
 
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
         json.dump(v1_data, f)
         temp_path = f.name
 
     try:
-        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding="utf-8")))
-        imported = get_force_by_id(result["force_id"])
-        assert imported.name == "Legacy Force"
+        result = import_force_from_data(json.loads(Path(temp_path).read_text(encoding='utf-8')))
+        imported = get_force_by_id(result['force_id'])
+        assert imported.name == 'Legacy Force'
         assert imported.inventory_faction is None
         assert len(imported.lances) == 1
         assert len(imported.lances[0].miniatures) == 1

@@ -220,3 +220,10 @@ __marimo__/
 *.db
 *.sqlite
 *.sqlite3
+
+aces_rules.pdf
+hot_spots_draconis_reach.pdf
+
+# Master Unit List data and browser captures (never commit)
+mul-data*.json
+*.har

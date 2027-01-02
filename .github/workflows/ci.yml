@@ -28,6 +28,9 @@ jobs:
       - name: Run linter (Ruff)
         run: uv run ruff check .
 
+      - name: Run type checker (ty)
+        run: uv run ty check
+
       - name: Run tests
         run: uv run pytest -v
 

@@ -8,11 +8,21 @@ An application for managing BattleTech miniature inventories and organizing forc
 
 **Download the latest release:**
 1. Visit the [Releases page](https://github.com/cantis/MechBay/releases)
-2. Download `MechBay_vX.Y.Z-windows.zip`
-3. Extract and run `MechBay.exe`
-4. Browser opens automatically to http://127.0.0.1:5001
+2. Download `MechBay-Setup-X.Y.Z.exe`
+3. Run it. MechBay installs for your user account, with a Start menu shortcut
+4. Start MechBay. Your browser opens to http://127.0.0.1:5001
 
-No Python installation required!
+No Python installation or administrator rights required. Windows may warn that the installer
+is from an unknown publisher; choose **More info**, then **Run anyway**.
+
+#### Updating
+
+Download the newer installer and run it. It closes MechBay if it is running and replaces the
+installed version. Your data in `%APPDATA%\MechBay` is kept, and the installer first copies the
+database to `mechbay.db.before-X.Y.Z` there.
+
+If you used the earlier ZIP release, install as above and then delete the old folder. Your data
+is picked up automatically.
 
 ### For Developers
 
@@ -70,6 +80,7 @@ uv run python -m app.migrations
 ```powershell
 uv run pytest -q
 uv run ruff check .
+uv run ty check
 ```
 
 ## Seed Sample Data

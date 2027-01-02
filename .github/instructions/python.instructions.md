@@ -14,6 +14,7 @@ These instructions capture Python-specific conventions used in this repository. 
 - Imports and formatting:
   - Keep imports sorted and grouped as enforced by `ruff`.
   - Run linting and formatting with the project wrapper: `uv run ruff check .` and `uv run ruff format .`.
+  - Type check with `uv run ty check`; it must pass with no diagnostics.
 
 - Models and typing:
   - One model per file under `src/models/` (avoid a single `models.py`).
