@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, cast
+
 import structlog
 from flask import (
     Blueprint,
@@ -25,6 +28,9 @@ from ..services.miniature_service import (
 )
 
 logger = structlog.get_logger()
+
+if TYPE_CHECKING:
+    from ..models.miniature import Miniature
 
 bp = Blueprint("miniatures", __name__, url_prefix="/miniatures")
 
@@ -99,7 +105,8 @@ def list_miniatures():
         page=page,
         per_page=per_page,
     )
-    minis, total_count = result  # type: ignore[misc]
+    # A page was asked for, so the result is the (items, total) pair.
+    minis, total_count = cast("tuple[Sequence[Miniature], int]", result)
     total_pages = max(1, (total_count + per_page - 1) // per_page)
 
     # Clamp page to valid range. If the original page was out of bounds the query
@@ -353,7 +360,7 @@ def edit(id: int):  # noqa: A002
             filter_params = _filter_params_with_defaults(form, prefix="return_")
             # Merge form values into mini object for re-display
             mini.series = series
-            mini.unique_id = unique_id_raw  # type: ignore[assignment]
+            mini.unique_id = unique_id_raw  # ty: ignore[invalid-assignment]
             mini.prefix = prefix
             mini.chassis = chassis
             mini.type = mini_type

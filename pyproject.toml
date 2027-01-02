@@ -43,6 +43,19 @@ dev = [
     "ty>=1.5.0",
 ]
 
+[tool.uv]
+# Ignore releases newer than this, so a freshly published bad package isn't picked up.
+exclude-newer = "5 days"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.ruff.format]
+quote-style = "single"
+
 [tool.pytest.ini_options]
 # Test discovery and execution settings
 testpaths = ["tests"]
@@ -61,3 +74,21 @@ markers = [
 # Note: For parallel execution, run with: pytest -n auto
 # This uses all CPU cores. Override with pytest -n 0 for sequential debugging.
 # CI pipelines should use: pytest -n auto for faster execution.
+
+[tool.ty.src]
+include = ["app", "tests", "main.py"]
+
+# Services return "Model | None". Tests fail on their own if one is unexpectedly None,
+# so the rules that mostly report that would only add asserts there.
+[[tool.ty.overrides]]
+include = ["tests/**"]
+
+[tool.ty.overrides.rules]
+missing-attribute = "ignore"
+missing-union-attribute = "ignore"
+not-subscriptable = "ignore"
+invalid-assignment = "ignore"
+unsupported-operator = "ignore"
+
+[tool.ty.terminal]
+error-on-warning = true

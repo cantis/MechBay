@@ -249,7 +249,7 @@ def create_contract(
             if start_campaign_month is not None
             else campaign.current_campaign_month
         )
-        if start < 1:
+        if start is None or start < 1:
             raise ValueError("Start campaign month must be 1 or greater")
         end = end_campaign_month if end_campaign_month is not None else start + length_months - 1
         if end < start:
@@ -734,7 +734,7 @@ def create_sortie(
         if resolved_scale > contract.scale:
             raise ValueError("Sortie Scale cannot exceed Contract Scale")
         month = campaign_month if campaign_month is not None else campaign.current_campaign_month
-        if month < 1:
+        if month is None or month < 1:
             raise ValueError("Campaign month must be 1 or greater")
         sortie = Sortie(
             campaign_id=campaign.id,
@@ -1136,7 +1136,7 @@ def _validate_aces_ready(session, sortie: Sortie) -> None:
         raise ValueError("Set the Sortie's Maximum PV before it can be Ready")
     if any(not row.point_value or row.point_value <= 0 for row in sortie.units):
         raise ValueError("Every selected unit needs a valid Alpha Strike Point Value")
-    fielded_pv = sum(int(row.point_value) for row in sortie.units)
+    fielded_pv = sum(int(row.point_value or 0) for row in sortie.units)
     if fielded_pv > sortie.max_sortie_pv:
         raise ValueError(
             f"Sortie force is {fielded_pv} / {sortie.max_sortie_pv} PV: remove units, "

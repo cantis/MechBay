@@ -391,8 +391,9 @@ def ensure_lance_header_colors(force_id: int) -> None:
         for lance in lances:
             if lance.header_color:
                 continue
-            lance.header_color = pick_lance_header_color(used_colors)
-            used_colors.add(lance.header_color)
+            color = pick_lance_header_color(used_colors)
+            lance.header_color = color
+            used_colors.add(color)
             updated = True
         if updated:
             session.flush()
@@ -433,7 +434,7 @@ def get_inventory_candidates(force_id: int) -> list[InventoryCandidate]:
         return []
 
     mul_filters = alpha_strike_service.get_mul_filters_for_force(force_id)
-    mul_lookup: dict[tuple[str, int | None], bool] | None = None
+    mul_lookup: dict[tuple[str, int | None], bool | None] | None = None
 
     with session_scope() as session:
         stmt = select(Miniature).order_by(Miniature.series, Miniature.unique_id)

@@ -139,6 +139,7 @@ def test_sortie_unit_snapshots_pilot_and_survives_advancement(client, minimal_fo
     # The pilot improves later; the stored Sortie snapshot must not change.
     with session_scope() as session:
         pilot = session.get(CampaignPilot, pilots[0].id)
+        assert pilot is not None
         aces_pilot_service.apply_advancement(
             session,
             pilot,
@@ -574,9 +575,11 @@ def test_sortie_export_uses_the_frozen_pilot_snapshot(client, minimal_force):
     sortie, rows = _sortie_with_units(campaign)
     contract_service.assign_sortie_pilot(rows[0].id, pilots[0].id)
     with session_scope() as session:  # Hawk improves after the Sortie was prepared
+        hawk = session.get(CampaignPilot, pilots[0].id)
+        assert hawk is not None
         aces_pilot_service.apply_advancement(
             session,
-            session.get(CampaignPilot, pilots[0].id),
+            hawk,
             source_type="sortie",
             sp_received=450,
             skill_sp=400,

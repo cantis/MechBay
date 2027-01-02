@@ -408,6 +408,7 @@ def apply_aces_after_action(sortie_id: int, inputs: dict[str, Any]) -> Sortie:
 
             if row.campaign_pilot_id and (item["killed"] or item["wounded"]):
                 pilot = session.get(CampaignPilot, row.campaign_pilot_id)
+                assert pilot is not None
                 if item["killed"]:
                     pilot.status = "dead"
                     pilot.wounded = False
@@ -482,6 +483,7 @@ def apply_aces_after_action(sortie_id: int, inputs: dict[str, Any]) -> Sortie:
             )
         if pilot_plan["mvp_id"] is not None:
             mvp = session.get(CampaignPilot, pilot_plan["mvp_id"])
+            assert mvp is not None
             mvp.mvp_count += 1
             sortie.mvp_pilot_id = mvp.id
 
@@ -557,6 +559,7 @@ def allocate_pilot_share(
         if share.allocated:
             raise ValueError("This pilot's SP has already been allocated")
         pilot = session.get(CampaignPilot, pilot_id)
+        assert pilot is not None
         event = aces_pilot_service.apply_advancement(
             session,
             pilot,
@@ -587,6 +590,7 @@ def pending_shares(sortie_id: int) -> list[dict[str, Any]]:
             .order_by(SortiePilotShare.id)
         ).scalars():
             pilot = session.get(CampaignPilot, share.campaign_pilot_id)
+            assert pilot is not None
             result.append(
                 {
                     "share": share,
@@ -683,7 +687,7 @@ def get_sortie_report(sortie_id: int) -> dict[str, Any] | None:
             select(AcesSortieReport).where(AcesSortieReport.sortie_id == sortie_id)
         ).scalar_one_or_none()
         units = list(sortie.units)
-        shares = []
+        shares: list[dict[str, Any]] = []
         for share in session.execute(
             select(SortiePilotShare)
             .where(SortiePilotShare.sortie_id == sortie_id)

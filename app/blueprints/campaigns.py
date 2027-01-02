@@ -307,7 +307,7 @@ def move_unit(id: int):  # noqa: A002
     if not campaign_service.get_campaign_by_id(id):
         return jsonify({"success": False, "error": "Campaign not found", "data": None}), 404
     try:
-        unit_id = int(data.get("unit_id"))
+        unit_id = int(data.get("unit_id") or "")
         raw_lance = data.get("lance_id")
         lance_id = int(raw_lance) if raw_lance not in (None, "") else None
         ordered = [int(item) for item in data.get("ordered_ids") or []]
@@ -365,7 +365,7 @@ def update_lance(lance_id: int):
 @bp.route("/<int:id>/units", methods=["POST"])
 def add_unit(id: int):  # noqa: A002
     try:
-        miniature_id = int(request.form.get("miniature_id"))
+        miniature_id = int(request.form.get("miniature_id") or "")
         lance_id = _optional_int(request.form.get("lance_id"))
         campaign_service.add_campaign_unit(
             id,
@@ -423,6 +423,8 @@ def update_unit(unit_id: int):
             return jsonify({"success": True}), 200
         return jsonify({"success": False, "error": "Unit not found"}), 404
     target_id = unit.campaign_id if unit else campaign_id
+    if not target_id:
+        return redirect(url_for("campaigns.list_campaigns"))
     return redirect(url_for("campaigns.detail", id=int(target_id)))
 
 
@@ -559,6 +561,8 @@ def update_pilot(pilot_id: int):
         return redirect(url_for("campaigns.list_campaigns"))
     flash("Pilot updated" if pilot else "Pilot not found", "success" if pilot else "warning")
     target = pilot.campaign_id if pilot else campaign_id
+    if not target:
+        return redirect(url_for("campaigns.list_campaigns"))
     return redirect(url_for("campaigns.detail", id=int(target)))
 
 
@@ -790,7 +794,7 @@ def create_aces_sortie(id: int):  # noqa: A002
         sortie = campaign_service.create_aces_sortie(
             id,
             request.form.get("name") or "",
-            scenario_pv=request.form.get("scenario_pv"),
+            scenario_pv=_optional_int(request.form.get("scenario_pv")),
             scenario_type=request.form.get("scenario_type"),
             location=request.form.get("location"),
             notes=request.form.get("notes"),

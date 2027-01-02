@@ -86,6 +86,9 @@ uv run pytest tests/ -m slow
 # Lint with ruff
 uv run ruff check .
 
+# Type check with ty
+uv run ty check
+
 # Coverage report
 uv run pytest --cov=app
 ```
@@ -104,7 +107,11 @@ packages it as `dist\MechBay-Setup-X.Y.Z.exe`. Running that installer on a PC th
 updates it in place; see the README. Keep the `AppId` in the `.iss` file unchanged, or updates
 will install a second copy.
 
-## Linting and Code Style
+## Linting, Type Checking and Code Style
+
+`ty` is configured in `pyproject.toml` and runs in CI, where warnings also fail the build. Tests
+skip the rules that mostly flag services returning `None`. To silence a single line, use
+`# ty: ignore[rule-name]`.
 
 ```powershell
 # Check all Python files

@@ -257,6 +257,7 @@ def create_replay(failed_sortie_id: int) -> Sortie:
             pass  # commander unavailable or no longer crewing; must be re-selected
     with session_scope() as session:
         replay = session.get(Sortie, new_id)
+        assert replay is not None
         session.expunge(replay)
         return replay
 
@@ -535,6 +536,7 @@ def reconfigure_aces_omni(sortie_unit_id: int, mul_unit_id: str) -> SortieUnit:
     with session_scope() as session:
         row = session.get(SortieUnit, sortie_unit_id)
         unit = session.get(CampaignUnit, unit_id)
+        assert row is not None and unit is not None
         contract_service._copy_unit_config(row, unit)
         row.configuration_changed = True
         row.reconfiguration_cost = (row.reconfiguration_cost or 0) + cost

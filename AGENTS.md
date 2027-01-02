@@ -116,6 +116,7 @@ uv run python -m app.migrations   # Create/update schema
 uv run python -m app.seed         # Load demo data
 uv run pytest -q                  # Run tests
 uv run ruff check .               # Lint
+uv run ty check                   # Type check
 ```
 
 Tests use in-memory SQLite via `create_app({"DATABASE_URL": "sqlite+pysqlite:///:memory:"})`.

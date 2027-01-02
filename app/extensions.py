@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 import structlog
 from flask import Flask
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import DeclarativeBase, scoped_session, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, scoped_session, sessionmaker
 
 
 class Base(DeclarativeBase):
@@ -37,7 +37,7 @@ def init_db(app: Flask) -> None:
     _apply_schema_constraints(engine)
 
     @app.teardown_appcontext
-    def remove_session(exception: Exception | None) -> None:  # noqa: ARG001
+    def remove_session(exception: BaseException | None) -> None:  # noqa: ARG001
         db_session.remove()
 
 
@@ -377,7 +377,7 @@ def _clear_aces_time_and_location(conn, tables: set[str]) -> None:
 
 
 @contextmanager
-def session_scope() -> Iterator:
+def session_scope() -> Generator[Session]:
     """Provide a transactional scope around a series of operations."""
     session = db_session()
     try:

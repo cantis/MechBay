@@ -526,7 +526,7 @@ def test_export_import_v2_restores_force_details(
         alpha_strike_service.assign_variant(
             minimal_force,
             fm.id,
-            sample_mul_raw["Id"],
+            str(sample_mul_raw["Id"]),
             search_name="Warhammer",
         )
 

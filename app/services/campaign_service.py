@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, date, datetime
+from types import EllipsisType
 from typing import Any
 
 import structlog
@@ -396,12 +397,12 @@ def update_campaign(
     name: str | None = None,
     status: str | None = None,
     current_campaign_month: int | None = None,
-    starting_bt_year: int | None | object = ...,
-    starting_bt_month: int | None | object = ...,
-    current_location: str | None | object = ...,
+    starting_bt_year: int | EllipsisType | None = ...,
+    starting_bt_month: int | EllipsisType | None = ...,
+    current_location: str | EllipsisType | None = ...,
     reputation: int | None = None,
     scale: int | None = None,
-    notes: str | None | object = ...,
+    notes: str | EllipsisType | None = ...,
 ) -> Campaign | None:
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
@@ -424,12 +425,12 @@ def update_campaign(
             year = starting_bt_year
             if year is not None and (year < 1000 or year > 9999):
                 raise ValueError("Starting year must be a 4-digit year")
-            campaign.starting_bt_year = year  # type: ignore[assignment]
+            campaign.starting_bt_year = year
         if starting_bt_month is not ...:
             month = starting_bt_month
             if month is not None and (month < 1 or month > 12):
                 raise ValueError("Starting month must be between 1 and 12")
-            campaign.starting_bt_month = month  # type: ignore[assignment]
+            campaign.starting_bt_month = month
         if current_location is not ...:
             loc = current_location
             if isinstance(loc, str) and loc.strip():

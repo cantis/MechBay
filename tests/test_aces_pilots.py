@@ -155,6 +155,7 @@ def test_chaos_campaign_rejects_aces_pilot(client, minimal_force):
 def _advance(pilot_id, **kwargs):
     with session_scope() as session:
         pilot = session.get(CampaignPilot, pilot_id)
+        assert pilot is not None
         event = aces_pilot_service.apply_advancement(session, pilot, **kwargs)
         return event.id
 

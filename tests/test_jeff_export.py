@@ -89,7 +89,7 @@ def _assign_all_in_lance(force_id: int):
         alpha_strike_service.assign_variant(
             force_id,
             fm.id,
-            SAMPLE_MUL_RAW["Id"],
+            str(SAMPLE_MUL_RAW["Id"]),
             search_name="Warhammer",
         )
 
@@ -120,7 +120,7 @@ def test_export_jeff_lance_blocks_unassigned(mock_find, client, minimal_force):
     alpha_strike_service.assign_variant(
         minimal_force,
         _first_fm_id(minimal_force),
-        SAMPLE_MUL_RAW["Id"],
+        str(SAMPLE_MUL_RAW["Id"]),
         search_name="Warhammer",
     )
 

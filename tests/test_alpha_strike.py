@@ -79,7 +79,7 @@ def test_assign_variant(mock_find, client, minimal_force):
     assignment = alpha_strike_service.assign_variant(
         minimal_force,
         fm_id,
-        7563,
+        "7563",
         search_name="Warhammer",
     )
     assert assignment.variant == "WHM-8R"
@@ -114,7 +114,7 @@ def test_lance_pv_totals(mock_find, client, minimal_force):
     alpha_strike_service.assign_variant(
         minimal_force,
         fm_id,
-        7563,
+        "7563",
         search_name="Warhammer",
     )
 

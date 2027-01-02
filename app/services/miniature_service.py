@@ -147,7 +147,7 @@ def get_distinct_factions() -> list[str]:
             .order_by(Miniature.faction)
         )
         result = session.execute(stmt).scalars().all()
-        return list(result)
+        return [faction for faction in result if faction]
 
 
 def add_miniature(data: dict) -> Miniature:

@@ -198,7 +198,7 @@ def load_project_from_path(path: str | Path) -> dict[str, Any]:
 
 
 def load_project_from_data(
-    data: dict[str, Any], *, source_path: str | None = None
+    data: Any, *, source_path: str | None = None
 ) -> dict[str, Any]:
     """Replace inventory from project data and clear all forces."""
     data = _normalize_inventory_payload(data)

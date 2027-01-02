@@ -93,7 +93,7 @@ def _post_wp(
     session,
     campaign: Campaign,
     *,
-    campaign_month: int,
+    campaign_month: int | None,
     transaction_type: str,
     description: str,
     gross_amount: int,
@@ -614,6 +614,8 @@ def preview_month_advance(campaign_id: int) -> dict[str, Any]:
     campaign = campaign_service.get_campaign_by_id(campaign_id)
     if not campaign:
         raise ValueError("Campaign not found")
+    if campaign.current_campaign_month is None:
+        raise ValueError("This campaign has no campaign month")
     new_month = campaign.current_campaign_month + 1
     contract = contract_service.get_active_contract(campaign_id)
     contract_month = None

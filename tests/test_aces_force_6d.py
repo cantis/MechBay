@@ -523,7 +523,7 @@ def test_trades_wait_for_finalize_and_never_touch_the_sortie_report(client, mini
     with patch("app.services.campaign_service.mul_service.find_unit_in_search_results") as find:
         find.return_value = bought
         with pytest.raises(ValueError, match="Finalize Sortie 1 before you buy units"):
-            campaign_service.purchase_campaign_unit(campaign.id, 7563, search_name="Warhammer")
+            campaign_service.purchase_campaign_unit(campaign.id, "7563", search_name="Warhammer")
     with pytest.raises(ValueError, match="before you sell units"):
         campaign_service.sell_campaign_unit(campaign.id, campaign.units[1].id)
     assert campaign_service.get_campaign_by_id(campaign.id).warchest_balance == 2000
@@ -537,7 +537,7 @@ def test_trades_wait_for_finalize_and_never_touch_the_sortie_report(client, mini
     with patch("app.services.campaign_service.mul_service.find_unit_in_search_results") as find:
         find.return_value = bought
         purchased = campaign_service.purchase_campaign_unit(
-            campaign.id, 7563, search_name="Warhammer"
+            campaign.id, "7563", search_name="Warhammer"
         )
     assert purchased.miniature_id is None  # no physical Miniature is created
     sold = campaign_service.sell_campaign_unit(campaign.id, campaign.units[1].id)

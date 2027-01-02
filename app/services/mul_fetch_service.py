@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sys
 import threading
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from importlib.util import find_spec
 from typing import TYPE_CHECKING
@@ -62,7 +62,7 @@ def is_available() -> bool:
 
 
 @contextmanager
-def _edge_page(url: str, failure: str) -> Iterator[Page]:
+def _edge_page(url: str, failure: str) -> Generator[Page]:
     """Open a page in a visible Edge window, which is closed afterwards."""
     from playwright.sync_api import Error, sync_playwright
 
@@ -81,7 +81,7 @@ def _edge_page(url: str, failure: str) -> Iterator[Page]:
 
 
 @contextmanager
-def _only_fetch() -> Iterator[None]:
+def _only_fetch() -> Generator[None]:
     """Allow one browser window at a time, on installs that can open one."""
     if not is_available():
         raise RuntimeError("Fetching from the MUL needs MechBay running on Windows")

@@ -80,6 +80,7 @@ uv run python -m app.migrations
 ```powershell
 uv run pytest -q
 uv run ruff check .
+uv run ty check
 ```
 
 ## Seed Sample Data

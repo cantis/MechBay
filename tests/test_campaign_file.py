@@ -53,7 +53,7 @@ def _rich_campaign(force_id):
 
     with patch("app.services.campaign_service.mul_service.find_unit_in_search_results") as find:
         find.return_value = BOUGHT
-        campaign_service.purchase_campaign_unit(campaign.id, 7563, search_name="Phoenix Hawk")
+        campaign_service.purchase_campaign_unit(campaign.id, "7563", search_name="Phoenix Hawk")
 
     second = campaign_service.create_aces_sortie(campaign.id, "Second", scenario_pv=100)
     row = contract_service.add_unit_to_sortie(second.id, campaign.units[1].id)

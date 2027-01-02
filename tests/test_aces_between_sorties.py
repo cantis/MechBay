@@ -40,7 +40,7 @@ def _buy(campaign_id):
     with patch("app.services.campaign_service.mul_service.find_unit_in_search_results") as find:
         find.return_value = BOUGHT
         return campaign_service.purchase_campaign_unit(
-            campaign_id, 7563, search_name="Phoenix Hawk"
+            campaign_id, "7563", search_name="Phoenix Hawk"
         )
 
 
@@ -504,7 +504,7 @@ def test_upgrade_finishes_legacy_aces_repairs_and_drops_report_columns(tmp_path)
         columns = {row[1] for row in conn.execute(text("PRAGMA table_info(aces_sortie_reports)"))}
         assert not columns & {"purchases_total", "sales_total", "warchest_after"}
         assert "pending_ledger" in columns
-        statuses = dict(
+        statuses = dict(  # ty: ignore[no-matching-overload]
             conn.execute(
                 text(
                     "SELECT u.chassis, r.status FROM repair_orders r "
@@ -514,7 +514,7 @@ def test_upgrade_finishes_legacy_aces_repairs_and_drops_report_columns(tmp_path)
         )
         # Resolved Sortie: finished. The still-open After-Sortie finishes at its own Finalize.
         assert statuses == {"Mech0": "completed", "Mech1": "pending"}
-        conditions = dict(conn.execute(text("SELECT chassis, condition FROM campaign_units")).all())
+        conditions = dict(conn.execute(text("SELECT chassis, condition FROM campaign_units")).all())  # ty: ignore[no-matching-overload]
         assert conditions == {"Mech0": "active", "Mech1": "damaged"}
     engine.dispose()
 

@@ -304,6 +304,7 @@ def test_campaign_month_label_without_calendar(client, minimal_force):
 
     # Assert
     assert loaded.current_campaign_month == 4
+    assert loaded is not None
     assert campaign_month_label(loaded) == "Campaign Month 4"
 
 
@@ -322,7 +323,9 @@ def test_campaign_month_label_with_calendar(client, minimal_force):
     loaded = campaign_service.get_campaign_by_id(campaign.id)
 
     # Assert
+    assert loaded is not None
     assert campaign_month_label(loaded) == "Campaign Month 4 — October 3152"
+    assert loaded is not None
     assert campaign_month_label(loaded, 13) == "Campaign Month 13 — July 3153"
 
 
@@ -354,6 +357,7 @@ def test_travel_in_transit_then_updates_location(client, minimal_force):
     assert event.actual_expense == 20
     assert event.actual_warchest_impact == -15
     assert moving.current_location == "Galatea"
+    assert moving is not None
     assert "In transit" in location_display(moving)
     assert moving.warchest_balance == 85
 
@@ -364,6 +368,7 @@ def test_travel_in_transit_then_updates_location(client, minimal_force):
     # Assert
     assert arrived.current_location == "Hartford"
     assert arrived.travel_events[0].status == "arrived"
+    assert arrived is not None
     assert "In transit" not in location_display(arrived)
 
 
@@ -453,6 +458,7 @@ def test_delete_miniature_from_inactive_campaign_warns(client, multiple_forces):
     loaded = campaign_service.get_campaign_by_id(second.id)
 
     # Assert
+    assert loaded is not None
     missing = campaign_service.missing_miniature_units(loaded)
     assert missing
     assert missing[0].miniature_missing is True
@@ -630,7 +636,7 @@ def test_purchase_campaign_unit_cost_and_ledger(mock_find, client, minimal_force
     mock_find.return_value = WHM_RAW  # BFPointValue 40
 
     unit = campaign_service.purchase_campaign_unit(
-        campaign.id, 7563, search_name="Warhammer"
+        campaign.id, "7563", search_name="Warhammer"
     )
 
     assert unit.miniature_id is None
@@ -652,7 +658,7 @@ def test_purchase_campaign_unit_rejects_missing_pv(mock_find, client, minimal_fo
     mock_find.return_value = {**WHM_RAW, "BFPointValue": 0}
 
     with pytest.raises(ValueError, match="no valid MUL Point Value"):
-        campaign_service.purchase_campaign_unit(campaign.id, 7563, search_name="Warhammer")
+        campaign_service.purchase_campaign_unit(campaign.id, "7563", search_name="Warhammer")
 
 
 @patch("app.services.campaign_service.mul_service.find_unit_in_search_results")
@@ -664,7 +670,7 @@ def test_purchase_campaign_unit_rejects_insufficient_warchest(mock_find, client,
     mock_find.return_value = WHM_RAW  # cost = 1600
 
     with pytest.raises(ValueError, match="Insufficient Warchest"):
-        campaign_service.purchase_campaign_unit(campaign.id, 7563, search_name="Warhammer")
+        campaign_service.purchase_campaign_unit(campaign.id, "7563", search_name="Warhammer")
 
 
 @patch("app.services.campaign_service.mul_service.find_unit_in_search_results")
@@ -673,7 +679,7 @@ def test_purchase_campaign_unit_requires_aces_campaign(mock_find, client, minima
     mock_find.return_value = WHM_RAW
 
     with pytest.raises(ValueError, match="only available for aces campaigns"):
-        campaign_service.purchase_campaign_unit(campaign.id, 7563, search_name="Warhammer")
+        campaign_service.purchase_campaign_unit(campaign.id, "7563", search_name="Warhammer")
 
 
 def test_get_units_missing_pv(client, minimal_force):

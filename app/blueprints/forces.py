@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from io import BytesIO
+from typing import Any
 
 import structlog
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, send_file, url_for
@@ -180,7 +181,7 @@ def add_miniature(id: int):  # noqa: A002
             return redirect(f"{url_for('forces.detail', id=id)}#{anchor}")
 
         # Preserve filter parameters when redirecting back to miniatures list
-        return_params = {}
+        return_params: dict[str, Any] = {}
         if data.get("return_q"):
             return_params["q"] = data.get("return_q")
         if data.get("return_sort"):

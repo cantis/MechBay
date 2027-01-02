@@ -12,6 +12,7 @@ import html
 import json
 import re
 import unicodedata
+from collections.abc import Set
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -59,16 +60,16 @@ class MulUnit:
         }
 
 
-def _load_json(filename: str) -> list[dict] | dict:
+def _load_json(filename: str) -> Any:
     return json.loads((_DATA_DIR / filename).read_text(encoding="utf-8"))
 
 
 def get_factions() -> list[dict]:
-    return _load_json("mul_factions.json")  # type: ignore[return-value]
+    return _load_json("mul_factions.json")
 
 
 def get_eras() -> list[dict]:
-    return _load_json("mul_eras.json")  # type: ignore[return-value]
+    return _load_json("mul_eras.json")
 
 
 def get_faction_by_id(faction_id: int) -> dict | None:
@@ -108,7 +109,7 @@ def map_miniature_type_to_mul(miniature_type: str | None) -> int | None:
     if not miniature_type:
         return None
     wanted = miniature_type.strip().lower()
-    mapping: dict = _load_json("mul_unit_types.json")  # type: ignore[assignment]
+    mapping: dict = _load_json("mul_unit_types.json")
     return next((v["id"] for k, v in mapping.items() if k.lower() == wanted), None)
 
 
@@ -328,7 +329,7 @@ def chassis_has_variants(
 
 
 def batch_chassis_availability(
-    keys: set[tuple[str, int | None]],
+    keys: Set[tuple[str, int | None]],
     *,
     faction_id: int,
     era_id: int,

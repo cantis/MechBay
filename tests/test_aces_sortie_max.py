@@ -288,9 +288,10 @@ def test_omni_reconfiguration_recalculates_selected_pv_and_blocks_ready(client, 
 
     with patch("app.services.aces_sortie_service.mul_service.find_unit_in_search_results") as f:
         f.return_value = NEW_CONFIG
-        updated = contract_service.apply_omni_from_search(row.id, 9001)
+        updated = contract_service.apply_omni_from_search(row.id, "9001")
     assert updated.point_value == 60  # the selected configuration's PV
-    assert sum(r.point_value for r in contract_service.get_sortie_by_id(sortie.id).units) == 100
+    units = contract_service.get_sortie_by_id(sortie.id).units
+    assert sum(r.point_value or 0 for r in units) == 100
     page = client.get(f"/sorties/{sortie.id}").data.decode()
     assert "<strong>Selected:</strong> 100 PV" in page
     assert "<strong>Remaining:</strong> -20 PV" in page
@@ -311,7 +312,7 @@ def test_named_pilot_skill_does_not_change_unit_pv(client, minimal_force):
     assert assigned.alpha_strike_skill == 1
     assert assigned.point_value == before == 40  # standard MUL PV, not skill-adjusted
     contract_service.add_unit_to_sortie(sortie.id, campaign.units[1].id)
-    assert sum(r.point_value for r in contract_service.get_sortie_by_id(sortie.id).units) == 80
+    assert sum(r.point_value or 0 for r in contract_service.get_sortie_by_id(sortie.id).units) == 80
 
 
 # --- history -------------------------------------------------------------------------------

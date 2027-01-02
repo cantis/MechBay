@@ -313,9 +313,12 @@ def import_campaign(data: Any, *, activate: bool = True) -> dict[str, Any]:
 
         if activate:
             session.query(Campaign).update({"is_active": False})
-            session.get(Campaign, new_campaign_id).is_active = True
         session.flush()
         campaign = session.get(Campaign, new_campaign_id)
+        assert campaign is not None
+        if activate:
+            campaign.is_active = True
+            session.flush()
         name = campaign.name
 
     with session_scope() as session:  # files from the old MUL carry reassigned ids

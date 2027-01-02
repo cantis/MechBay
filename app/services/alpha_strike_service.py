@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from types import EllipsisType
 from typing import Any
 
 import structlog
@@ -169,7 +170,7 @@ def enable_alpha_strike(
 def update_config(
     force_id: int,
     *,
-    point_budget: int | None = ...,  # type: ignore[assignment]
+    point_budget: int | EllipsisType | None = ...,
     fudge_percent: int | None = None,
 ) -> AlphaStrikeForce | None:
     with session_scope() as session:

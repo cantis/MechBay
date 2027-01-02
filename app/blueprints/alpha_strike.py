@@ -130,7 +130,7 @@ def assign(force_id: int):
 
     data = request.get_json(silent=True) or {}
     try:
-        fm_id = int(data.get("force_miniature_id"))
+        fm_id = int(data.get("force_miniature_id") or "")
         mul_unit_id = mul_service.parse_unit_id(data.get("mul_unit_id"))
         search_name = str(data.get("search_name", "")).strip()
     except (TypeError, ValueError):
@@ -168,7 +168,7 @@ def set_skill(force_id: int):
 
     data = request.get_json(silent=True) or request.form
     try:
-        skill = int(data.get("skill"))
+        skill = int(data.get("skill") or "")
         fm_raw = data.get("force_miniature_id")
         fm_id = int(fm_raw) if fm_raw not in (None, "") else None
         count = alpha_strike_service.set_skill(force_id, skill, fm_id)

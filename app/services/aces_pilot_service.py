@@ -222,6 +222,7 @@ def retire_aces_pilot(pilot_id: int) -> CampaignPilot:
         if pilot.status != "alive":
             raise ValueError("Only living pilots can be retired")
         campaign = session.get(Campaign, pilot.campaign_id)
+        assert campaign is not None
         campaign_service.require_between_sorties(session, campaign, "retire a Named Pilot")
         pilot.status = "retired"
         session.flush()

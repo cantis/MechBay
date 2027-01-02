@@ -218,7 +218,7 @@ def _fill_snapshots(
                         raw.pop(key, None)
                     raw["BFAbilities"] = listed_abilities
                 row.mul_snapshot_json = json.dumps({**raw, **stats})
-                if model is AlphaStrikeAssignment:
+                if isinstance(row, AlphaStrikeAssignment):
                     slot = session.get(ForceMiniature, row.force_miniature_id)
                     if slot:
                         force_ids.add(slot.lance.force_id)

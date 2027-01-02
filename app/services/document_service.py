@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -175,7 +175,7 @@ def inventory_display_name() -> str:
 
 
 @contextmanager
-def suppress_dirty_tracking() -> Iterator[None]:
+def suppress_dirty_tracking() -> Generator[None]:
     """Prevent dirty flags while loading or seeding data."""
     global _suppress_dirty
     previous = _suppress_dirty

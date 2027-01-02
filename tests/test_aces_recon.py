@@ -49,7 +49,7 @@ def test_action_needs_a_name_and_a_valid_cost(client, minimal_force):
     sortie = _planning(campaign)
     for bad_name in ("", "   ", None):
         with pytest.raises(ValueError, match="name is required"):
-            recon.add_recon_action(sortie.id, bad_name)
+            recon.add_recon_action(sortie.id, bad_name)  # ty: ignore[invalid-argument-type]
     with pytest.raises(ValueError, match="cannot be negative"):
         recon.add_recon_action(sortie.id, "Scout", sp_cost=-1)
     with pytest.raises(ValueError, match="whole number"):
