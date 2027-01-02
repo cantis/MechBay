@@ -39,15 +39,15 @@ from tests.conftest import validate_expunged_object
 def test_create_force_becomes_active(client):
     """Test creating a force makes it active."""
     # Act
-    force = create_force("Test Force")
+    force = create_force('Test Force')
 
     # Assert
     assert force is not None
-    assert force.name == "Test Force"
+    assert force.name == 'Test Force'
     assert force.is_active is True
 
     # Validate object accessible after session close
-    validate_expunged_object(force, "id", "name", "is_active", "lances")
+    validate_expunged_object(force, 'id', 'name', 'is_active', 'lances')
 
 
 def test_get_all_forces_empty_list(client):
@@ -80,21 +80,21 @@ def test_get_force_by_id_found(client, minimal_force):
     assert force.id == minimal_force
 
     # Validate eager loading - lances should be accessible
-    validate_expunged_object(force, "id", "name", "lances")
+    validate_expunged_object(force, 'id', 'name', 'lances')
     assert len(force.lances) == 1
 
 
 def test_rename_force_strips_whitespace(client):
     """Test renaming force strips leading/trailing whitespace."""
     # Arrange
-    force = create_force("Test Force")
+    force = create_force('Test Force')
 
     # Act
-    renamed = rename_force(force.id, "  New Name  ")
+    renamed = rename_force(force.id, '  New Name  ')
 
     # Assert
     assert renamed is not None
-    assert renamed.name == "New Name"
+    assert renamed.name == 'New Name'
 
 
 def test_delete_force_returns_false_when_not_found(client):
@@ -123,30 +123,30 @@ def test_get_active_force_returns_none_when_no_forces(client):
 def test_create_lance_first_in_force(client):
     """Test creating first lance gets order=1."""
     # Arrange
-    force = create_force("Test Force")
+    force = create_force('Test Force')
 
     # Act
-    lance = create_empty_lance(force.id, "Alpha Lance")
+    lance = create_empty_lance(force.id, 'Alpha Lance')
 
     # Assert
     assert lance is not None
-    assert lance.name == "Alpha Lance"
+    assert lance.name == 'Alpha Lance'
     assert lance.order == 1
     assert lance.header_color
-    assert lance.header_color.startswith("#")
-    validate_expunged_object(lance, "id", "name", "order", "header_color")
+    assert lance.header_color.startswith('#')
+    validate_expunged_object(lance, 'id', 'name', 'order', 'header_color')
 
 
 def test_create_lance_with_custom_name(client):
     """Test creating lance with custom name persists correctly."""
     # Arrange
-    force = create_force("Test Force")
+    force = create_force('Test Force')
 
     # Act
-    lance = create_empty_lance(force.id, "Custom Lance Name")
+    lance = create_empty_lance(force.id, 'Custom Lance Name')
 
     # Assert
-    assert lance.name == "Custom Lance Name"
+    assert lance.name == 'Custom Lance Name'
 
 
 def test_delete_lance_not_found_returns_false(client):
@@ -173,15 +173,15 @@ def test_add_miniature_to_lance_auto_position(client, minimal_force, sample_mini
     result = add_miniature_to_lance(sample_miniatures[2], lance.id)
 
     # Assert
-    assert result["success"] is True
-    assert result["force_miniature_id"] is not None
+    assert result['success'] is True
+    assert result['force_miniature_id'] is not None
 
     # Verify position is 3
     from app.extensions import session_scope
     from app.models.force_miniature import ForceMiniature
 
     with session_scope() as session:
-        fm = session.get(ForceMiniature, result["force_miniature_id"])
+        fm = session.get(ForceMiniature, result['force_miniature_id'])
         assert fm.order == 3
 
 
@@ -195,13 +195,13 @@ def test_add_miniature_with_explicit_position(client, minimal_force, sample_mini
     result = add_miniature_to_lance(sample_miniatures[2], lance.id, position=5)
 
     # Assert
-    assert result["success"] is True
+    assert result['success'] is True
 
     from app.extensions import session_scope
     from app.models.force_miniature import ForceMiniature
 
     with session_scope() as session:
-        fm = session.get(ForceMiniature, result["force_miniature_id"])
+        fm = session.get(ForceMiniature, result['force_miniature_id'])
         assert fm.order == 5
 
 
@@ -215,15 +215,15 @@ def test_add_miniature_miniature_not_found(client, minimal_force):
     result = add_miniature_to_lance(99999, lance.id)
 
     # Assert
-    assert result["success"] is False
-    assert "error" in result
-    assert "not found" in result["error"].lower()
+    assert result['success'] is False
+    assert 'error' in result
+    assert 'not found' in result['error'].lower()
 
 
 def test_remove_miniature_not_in_force_returns_false(client, sample_miniatures):
     """Test removing miniature not in any force returns False."""
     # Arrange
-    force = create_force("Test Force")
+    force = create_force('Test Force')
 
     # Act
     result = remove_miniature_from_force(sample_miniatures[0], force.id)
@@ -240,11 +240,11 @@ def test_remove_miniature_not_in_force_returns_false(client, sample_miniatures):
 def test_create_second_force_deactivates_first(client):
     """Test creating second force deactivates first."""
     # Arrange
-    force1 = create_force("Force 1")
+    force1 = create_force('Force 1')
     assert force1.is_active is True
 
     # Act
-    force2 = create_force("Force 2")
+    force2 = create_force('Force 2')
 
     # Assert
     assert force2.is_active is True
@@ -255,7 +255,7 @@ def test_create_second_force_deactivates_first(client):
 def test_delete_active_force_no_active_remains(client):
     """Test deleting active force leaves no active force."""
     # Arrange
-    force = create_force("Test Force")
+    force = create_force('Test Force')
 
     # Act
     delete_force(force.id)
@@ -273,10 +273,10 @@ def test_delete_active_force_no_active_remains(client):
 def test_export_force_not_found_raises(client):
     """Test exporting non-existent force raises ValueError."""
     # Act & Assert
-    with pytest.raises(ValueError, match="Force not found"):
+    with pytest.raises(ValueError, match='Force not found'):
         export_force_to_json(99999)
 
 
 def test_import_force_invalid_json_raises(client):
     with pytest.raises(json.JSONDecodeError):
-        import_force_from_data(json.loads("{not valid"))
+        import_force_from_data(json.loads('{not valid'))

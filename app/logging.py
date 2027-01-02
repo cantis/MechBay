@@ -21,7 +21,7 @@ def setup_logging(*, debug: bool = False, testing: bool = False) -> None:
         structlog.stdlib.add_logger_name,
         structlog.stdlib.add_log_level,
         structlog.stdlib.PositionalArgumentsFormatter(),
-        structlog.processors.TimeStamper(fmt="iso"),
+        structlog.processors.TimeStamper(fmt='iso'),
         structlog.processors.StackInfoRenderer(),
         structlog.processors.UnicodeDecoder(),
     ]
@@ -46,17 +46,17 @@ def setup_logging(*, debug: bool = False, testing: bool = False) -> None:
 
     logging.config.dictConfig(
         {
-            "version": 1,
-            "disable_existing_loggers": False,
-            "handlers": {
-                "default": {
-                    "class": "logging.StreamHandler",
-                    "stream": "ext://sys.stdout",
+            'version': 1,
+            'disable_existing_loggers': False,
+            'handlers': {
+                'default': {
+                    'class': 'logging.StreamHandler',
+                    'stream': 'ext://sys.stdout',
                 },
             },
-            "root": {
-                "handlers": ["default"],
-                "level": root_level,
+            'root': {
+                'handlers': ['default'],
+                'level': root_level,
             },
         }
     )

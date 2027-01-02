@@ -15,14 +15,12 @@ if TYPE_CHECKING:
 
 
 class ContractUnit(Base):
-    __tablename__ = "contract_units"
+    __tablename__ = 'contract_units'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    contract_id: Mapped[int] = mapped_column(Integer, ForeignKey("contracts.id"), nullable=False)
-    campaign_unit_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("campaign_units.id"), nullable=False
-    )
+    contract_id: Mapped[int] = mapped_column(Integer, ForeignKey('contracts.id'), nullable=False)
+    campaign_unit_id: Mapped[int] = mapped_column(Integer, ForeignKey('campaign_units.id'), nullable=False)
     order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
-    contract: Mapped[Contract] = relationship("Contract", back_populates="roster_units")
-    campaign_unit: Mapped[CampaignUnit] = relationship("CampaignUnit")
+    contract: Mapped[Contract] = relationship('Contract', back_populates='roster_units')
+    campaign_unit: Mapped[CampaignUnit] = relationship('CampaignUnit')

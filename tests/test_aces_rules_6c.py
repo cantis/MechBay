@@ -16,15 +16,15 @@ P, N, K, D = rules.PARTICIPANT, rules.NON_PARTICIPANT, rules.KILLED, rules.DEAD
 
 
 @pytest.mark.parametrize(
-    ("damage", "expected"),
-    [("armour", 20), ("structure", 40), ("crippled", 60), ("destroyed", 100)],
+    ('damage', 'expected'),
+    [('armour', 20), ('structure', 40), ('crippled', 60), ('destroyed', 100)],
 )
 def test_battlemech_repair_is_size_times_tier(damage, expected):
     assert campaign_rules.aces_repair_cost(damage, 1, battlemech=True) == expected
     assert campaign_rules.aces_repair_cost(damage, 4, battlemech=True) == expected * 4
 
 
-@pytest.mark.parametrize("damage", ["armour", "structure", "crippled", "destroyed"])
+@pytest.mark.parametrize('damage', ['armour', 'structure', 'crippled', 'destroyed'])
 def test_non_battlemech_uses_half_size(damage):
     full = campaign_rules.aces_repair_cost(damage, 4, battlemech=True)
     assert campaign_rules.aces_repair_cost(damage, 4, battlemech=False) == full // 2
@@ -32,40 +32,40 @@ def test_non_battlemech_uses_half_size(damage):
 
 def test_half_size_is_not_rounded_before_multiplier():
     # Size 3 Combat Vehicle, crippled: 1.5 x 60 = 90 (rounding 1.5 -> 2 first would give 120).
-    assert campaign_rules.aces_repair_cost("crippled", 3, battlemech=False) == 90
-    assert campaign_rules.aces_repair_cost("armour", 1, battlemech=False) == 10
+    assert campaign_rules.aces_repair_cost('crippled', 3, battlemech=False) == 90
+    assert campaign_rules.aces_repair_cost('armour', 1, battlemech=False) == 10
 
 
 def test_none_costs_nothing_and_truly_destroyed_cannot_be_repaired():
-    assert campaign_rules.aces_repair_cost("none", 3, battlemech=True) == 0
-    with pytest.raises(ValueError, match="cannot be repaired"):
-        campaign_rules.aces_repair_cost("truly-destroyed", 3, battlemech=True)
+    assert campaign_rules.aces_repair_cost('none', 3, battlemech=True) == 0
+    with pytest.raises(ValueError, match='cannot be repaired'):
+        campaign_rules.aces_repair_cost('truly-destroyed', 3, battlemech=True)
 
 
 def test_unit_size_prefers_bfsize_then_battlemech_tonnage_bands():
-    assert campaign_rules.aces_unit_size(json.dumps({"BFSize": 2}), 100, "BattleMech") == 2
-    assert campaign_rules.aces_unit_size(None, 20, "BattleMech") == 1
-    assert campaign_rules.aces_unit_size(None, 45, "BattleMech") == 2
-    assert campaign_rules.aces_unit_size(None, 70, "BattleMech") == 3
-    assert campaign_rules.aces_unit_size(None, 100, "BattleMech") == 4
+    assert campaign_rules.aces_unit_size(json.dumps({'BFSize': 2}), 100, 'BattleMech') == 2
+    assert campaign_rules.aces_unit_size(None, 20, 'BattleMech') == 1
+    assert campaign_rules.aces_unit_size(None, 45, 'BattleMech') == 2
+    assert campaign_rules.aces_unit_size(None, 70, 'BattleMech') == 3
+    assert campaign_rules.aces_unit_size(None, 100, 'BattleMech') == 4
     # Never guess for other unit types.
-    assert campaign_rules.aces_unit_size(None, 30, "Combat Vehicle") is None
-    assert campaign_rules.aces_unit_size(None, 0, "BattleMech") is None
+    assert campaign_rules.aces_unit_size(None, 30, 'Combat Vehicle') is None
+    assert campaign_rules.aces_unit_size(None, 0, 'BattleMech') is None
 
 
 # --- difficulty ----------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    ("name", "pv", "objective"),
+    ('name', 'pv', 'objective'),
     [
-        ("Rookie", 20, 120),
-        ("standard", 0, 100),
-        ("Veteran", -10, 90),
-        ("elite", -20, 80),
-        ("LEGENDARY", -30, 70),
+        ('Rookie', 20, 120),
+        ('standard', 0, 100),
+        ('Veteran', -10, 90),
+        ('elite', -20, 80),
+        ('LEGENDARY', -30, 70),
         (None, 0, 100),
-        ("nonsense", 0, 100),
+        ('nonsense', 0, 100),
     ],
 )
 def test_difficulty_modifiers(name, pv, objective):
@@ -74,10 +74,10 @@ def test_difficulty_modifiers(name, pv, objective):
 
 
 def test_adjusted_objective_sp_rounds_half_up():
-    assert campaign_rules.adjusted_objective_sp(100, "rookie") == 120
-    assert campaign_rules.adjusted_objective_sp(100, "veteran") == 90
-    assert campaign_rules.adjusted_objective_sp(5, "legendary") == 4  # 3.5 -> 4
-    assert campaign_rules.adjusted_objective_sp(0, "elite") == 0
+    assert campaign_rules.adjusted_objective_sp(100, 'rookie') == 120
+    assert campaign_rules.adjusted_objective_sp(100, 'veteran') == 90
+    assert campaign_rules.adjusted_objective_sp(5, 'legendary') == 4  # 3.5 -> 4
+    assert campaign_rules.adjusted_objective_sp(0, 'elite') == 0
 
 
 # --- pilot SP distribution -----------------------------------------------------------------

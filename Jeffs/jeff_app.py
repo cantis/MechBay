@@ -100,9 +100,9 @@ def new_member(filename):
             # Quick path: duplicate an existing member immediately
             duplicate_uuid = request.form.get('duplicate_uuid')
             if duplicate_uuid:
-                members = group_data.get("members", [])
+                members = group_data.get('members', [])
                 src = next(
-                    (m for m in members if m.get("uuid") == duplicate_uuid),
+                    (m for m in members if m.get('uuid') == duplicate_uuid),
                     None,
                 )
                 if not src:
@@ -150,11 +150,7 @@ def new_member(filename):
                 'imageURL': request.form.get('imageURL', ''),
                 'currentHeat': int(request.form.get('currentHeat', 0) or 0),
                 'roundHeat': int(request.form.get('roundHeat', 0) or 0),
-                'abilities': [
-                    a.strip()
-                    for a in request.form.get('abilities', '').split(',')
-                    if a.strip()
-                ],
+                'abilities': [a.strip() for a in request.form.get('abilities', '').split(',') if a.strip()],
                 'jumpMove': int(request.form.get('jumpMove', 0) or 0),
                 'move': [
                     {
@@ -289,11 +285,7 @@ def edit_member(filename, member_uuid):
             member['imageURL'] = request.form.get('imageURL', '')
             member['currentHeat'] = int(request.form.get('currentHeat', 0) or 0)
             member['roundHeat'] = int(request.form.get('roundHeat', 0) or 0)
-            member['abilities'] = [
-                a.strip()
-                for a in request.form.get('abilities', '').split(',')
-                if a.strip()
-            ]
+            member['abilities'] = [a.strip() for a in request.form.get('abilities', '').split(',') if a.strip()]
             member['jumpMove'] = int(request.form.get('jumpMove', 0) or 0)
             member['move'] = (
                 [

@@ -16,22 +16,22 @@ def run() -> int:
     # Seed miniatures
     examples = [
         {
-            "series": "A",
-            "unique_id": 1,
-            "prefix": "WHM",
-            "chassis": "Warhammer",
-            "type": "Mech",
-            "status": "Primed",
-            "tray_id": "A1",
+            'series': 'A',
+            'unique_id': 1,
+            'prefix': 'WHM',
+            'chassis': 'Warhammer',
+            'type': 'Mech',
+            'status': 'Primed',
+            'tray_id': 'A1',
         },
         {
-            "series": "A",
-            "unique_id": 2,
-            "prefix": "BNC",
-            "chassis": "Banshee",
-            "type": "Mech",
-            "status": "Detail",
-            "tray_id": "A2",
+            'series': 'A',
+            'unique_id': 2,
+            'prefix': 'BNC',
+            'chassis': 'Banshee',
+            'type': 'Mech',
+            'status': 'Detail',
+            'tray_id': 'A2',
         },
     ]
     created = 0
@@ -39,9 +39,7 @@ def run() -> int:
         for e in examples:
             if (
                 not session.query(Miniature)
-                .filter(
-                    and_(Miniature.series == e["series"], Miniature.unique_id == e["unique_id"])
-                )
+                .filter(and_(Miniature.series == e['series'], Miniature.unique_id == e['unique_id']))
                 .first()
             ):
                 session.add(Miniature(**e))
@@ -50,58 +48,54 @@ def run() -> int:
         # Seed lance templates
         templates = [
             {
-                "name": "Command Lance",
-                "description": "Heavy command unit with mixed roles",
-                "patterns": ["Warhammer", "Atlas", "Marauder", "Archer"],
+                'name': 'Command Lance',
+                'description': 'Heavy command unit with mixed roles',
+                'patterns': ['Warhammer', 'Atlas', 'Marauder', 'Archer'],
             },
             {
-                "name": "Assault Lance",
-                "description": "Heavy assault force",
-                "patterns": ["Atlas", "Stalker", "Awesome", "BattleMaster"],
+                'name': 'Assault Lance',
+                'description': 'Heavy assault force',
+                'patterns': ['Atlas', 'Stalker', 'Awesome', 'BattleMaster'],
             },
             {
-                "name": "Heavy Lance",
-                "description": "Balanced heavy lance",
-                "patterns": ["Warhammer", "Marauder", "Archer", "Rifleman"],
+                'name': 'Heavy Lance',
+                'description': 'Balanced heavy lance',
+                'patterns': ['Warhammer', 'Marauder', 'Archer', 'Rifleman'],
             },
             {
-                "name": "Fire Support Lance",
-                "description": "Long-range fire support",
-                "patterns": ["Archer", "Catapult", "Trebuchet", "Longbow"],
+                'name': 'Fire Support Lance',
+                'description': 'Long-range fire support',
+                'patterns': ['Archer', 'Catapult', 'Trebuchet', 'Longbow'],
             },
             {
-                "name": "Recon Lance",
-                "description": "Fast reconnaissance and skirmish",
-                "patterns": ["Locust", "Spider", "Jenner", "Commando"],
+                'name': 'Recon Lance',
+                'description': 'Fast reconnaissance and skirmish',
+                'patterns': ['Locust', 'Spider', 'Jenner', 'Commando'],
             },
             {
-                "name": "Battle Lance",
-                "description": "Standard medium battle force",
-                "patterns": ["Griffin", "Wolverine", "Shadow Hawk", "Phoenix Hawk"],
+                'name': 'Battle Lance',
+                'description': 'Standard medium battle force',
+                'patterns': ['Griffin', 'Wolverine', 'Shadow Hawk', 'Phoenix Hawk'],
             },
         ]
 
         for tpl in templates:
-            existing = (
-                session.query(LanceTemplate).filter(LanceTemplate.name == tpl["name"]).first()
-            )
+            existing = session.query(LanceTemplate).filter(LanceTemplate.name == tpl['name']).first()
 
             if not existing:
-                template = LanceTemplate(name=tpl["name"], description=tpl["description"])
+                template = LanceTemplate(name=tpl['name'], description=tpl['description'])
                 session.add(template)
                 session.flush()
 
-                for idx, pattern in enumerate(tpl["patterns"]):
-                    mini = LanceTemplateMiniature(
-                        template_id=template.id, chassis_pattern=pattern, order=idx
-                    )
+                for idx, pattern in enumerate(tpl['patterns']):
+                    mini = LanceTemplateMiniature(template_id=template.id, chassis_pattern=pattern, order=idx)
                     session.add(mini)
                 created += 1
 
     return created
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     from flask import Flask
 
     from .config import Config
@@ -113,4 +107,4 @@ if __name__ == "__main__":
     init_db(app)
 
     count = run()
-    print(f"Seeded {count} records.")
+    print(f'Seeded {count} records.')

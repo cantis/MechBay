@@ -23,29 +23,29 @@ from . import alpha_strike_service, campaign_rules, force_service, mul_service
 
 logger = structlog.get_logger()
 
-CAMPAIGN_STATUSES = ("planning", "active", "paused", "completed")
-UNIT_CONDITIONS = ("active", "damaged", "destroyed", "truly-destroyed", "retired")
-PILOT_STATUSES = ("alive", "dead", "retired")
-TRAVEL_STATUSES = ("in_transit", "arrived")
+CAMPAIGN_STATUSES = ('planning', 'active', 'paused', 'completed')
+UNIT_CONDITIONS = ('active', 'damaged', 'destroyed', 'truly-destroyed', 'retired')
+PILOT_STATUSES = ('alive', 'dead', 'retired')
+TRAVEL_STATUSES = ('in_transit', 'arrived')
 BT_MONTHS = (
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
 )
 GENERIC_AS_SKILL = 4
 DEFAULT_PILOT_GUNNERY = 4
 DEFAULT_PILOT_PILOTING = 5
 DEFAULT_OPENING_WARCHEST = 3000
-UNAVAILABLE_CONDITIONS = {"destroyed", "truly-destroyed", "retired"}
+UNAVAILABLE_CONDITIONS = {'destroyed', 'truly-destroyed', 'retired'}
 
 
 class MiniatureInActiveCampaignError(ValueError):
@@ -56,17 +56,17 @@ def unit_is_omni(raw: dict[str, Any] | None, variant: str | None = None) -> bool
     """Detect Omni units from a MUL snapshot without inventing a configuration."""
     if not raw:
         return False
-    type_info = raw.get("Type") or {}
-    type_name = type_info.get("Name") if isinstance(type_info, dict) else str(type_info)
-    abilities = str(raw.get("BFAbilities") or "")
-    name = str(raw.get("Name") or "")
-    resolved_variant = (variant or raw.get("Variant") or "").strip()
-    haystack = f"{type_name} {abilities}".upper()
-    if "OMNI" in haystack:
+    type_info = raw.get('Type') or {}
+    type_name = type_info.get('Name') if isinstance(type_info, dict) else str(type_info)
+    abilities = str(raw.get('BFAbilities') or '')
+    name = str(raw.get('Name') or '')
+    resolved_variant = (variant or raw.get('Variant') or '').strip()
+    haystack = f'{type_name} {abilities}'.upper()
+    if 'OMNI' in haystack:
         return True
-    if resolved_variant.lower() == "prime":
+    if resolved_variant.lower() == 'prime':
         return True
-    return name.lower().endswith(" prime")
+    return name.lower().endswith(' prime')
 
 
 def availability_for_condition(condition: str, available: bool | None = None) -> bool:
@@ -74,15 +74,15 @@ def availability_for_condition(condition: str, available: bool | None = None) ->
         return False
     if available is not None:
         return available
-    return condition in {"active", "damaged"}
+    return condition in {'active', 'damaged'}
 
 
 def campaign_month_label(campaign: Campaign, month: int | None = None) -> str:
     """Return 'Campaign Month N' and optional BattleTech calendar display."""
     number = month if month is not None else campaign.current_campaign_month
     if number is None:
-        return ""
-    label = f"Campaign Month {number}"
+        return ''
+    label = f'Campaign Month {number}'
     if campaign.starting_bt_year is None or campaign.starting_bt_month is None:
         return label
     if campaign.starting_bt_month < 1 or campaign.starting_bt_month > 12:
@@ -90,18 +90,18 @@ def campaign_month_label(campaign: Campaign, month: int | None = None) -> str:
     offset = (campaign.starting_bt_month - 1) + (number - 1)
     year = campaign.starting_bt_year + offset // 12
     month_name = BT_MONTHS[offset % 12]
-    return f"{label} — {month_name} {year}"
+    return f'{label} — {month_name} {year}'
 
 
 def location_display(campaign: Campaign) -> str:
     """Current location, or in-transit origin → destination when a move is underway."""
     in_transit = next(
-        (event for event in campaign.travel_events if event.status == "in_transit"),
+        (event for event in campaign.travel_events if event.status == 'in_transit'),
         None,
     )
     if in_transit:
-        return f"In transit: {in_transit.origin} → {in_transit.destination}"
-    return campaign.current_location or "Unknown"
+        return f'In transit: {in_transit.origin} → {in_transit.destination}'
+    return campaign.current_location or 'Unknown'
 
 
 def compute_opening_warchest(override: int | None = None) -> int:
@@ -117,7 +117,7 @@ def sync_pilot_wounded_flag(pilot: CampaignPilot) -> None:
 
 
 def pilot_is_available(pilot: CampaignPilot) -> bool:
-    return pilot.status == "alive" and pilot.wounds == 0
+    return pilot.status == 'alive' and pilot.wounds == 0
 
 
 def _eager_load_campaign(campaign: Campaign) -> None:
@@ -168,9 +168,7 @@ def get_active_campaign() -> Campaign | None:
 def get_all_campaigns() -> list[Campaign]:
     with session_scope() as session:
         campaigns = list(
-            session.execute(
-                select(Campaign).order_by(Campaign.is_active.desc(), Campaign.created_at.desc())
-            )
+            session.execute(select(Campaign).order_by(Campaign.is_active.desc(), Campaign.created_at.desc()))
             .scalars()
             .all()
         )
@@ -234,7 +232,7 @@ def _snapshot_unit_from_miniature(
             display_name=assignment.display_name,
             mul_snapshot_json=assignment.mul_snapshot_json,
             is_omni=is_omni,
-            condition="active",
+            condition='active',
             available=True,
             miniature_missing=False,
             order=order,
@@ -254,7 +252,7 @@ def _snapshot_unit_from_miniature(
         faction=miniature.faction,
         variant=None,
         is_omni=False,
-        condition="active",
+        condition='active',
         available=True,
         miniature_missing=False,
         order=order,
@@ -267,52 +265,52 @@ def create_campaign_from_force(
     force_id: int,
     name: str,
     *,
-    ruleset: str = "chaos",
+    ruleset: str = 'chaos',
     difficulty: str | None = None,
     scale: int = 1,
     reputation: int = 1,
-    status: str = "planning",
+    status: str = 'planning',
     starting_bt_year: int | None = None,
     starting_bt_month: int | None = None,
     current_location: str | None = None,
     notes: str | None = None,
     opening_warchest: int | None = None,
     experienced_force_sp: int = 0,
-    opening_description: str = "Opening Warchest",
+    opening_description: str = 'Opening Warchest',
 ) -> Campaign:
     """Snapshot a saved Force into an independent Campaign and load it as active."""
     cleaned = name.strip()
     if not cleaned:
-        raise ValueError("Campaign name is required")
+        raise ValueError('Campaign name is required')
     campaign_rules.require_valid_ruleset(ruleset)
     if status not in CAMPAIGN_STATUSES:
-        raise ValueError("Invalid campaign status")
+        raise ValueError('Invalid campaign status')
     if scale < 1 or scale > 5:
-        raise ValueError("Scale must be between 1 and 5")
-    is_aces = ruleset == "aces"
+        raise ValueError('Scale must be between 1 and 5')
+    is_aces = ruleset == 'aces'
     if is_aces:
         # Aces is Sortie-based: no strategic calendar or location is stored.
         starting_bt_year = starting_bt_month = current_location = None
     else:
         if starting_bt_year is None:
-            raise ValueError("Starting year is required")
+            raise ValueError('Starting year is required')
         if starting_bt_year < 1000 or starting_bt_year > 9999:
-            raise ValueError("Starting year must be a 4-digit year")
+            raise ValueError('Starting year must be a 4-digit year')
         if starting_bt_month is None:
-            raise ValueError("Starting month is required")
+            raise ValueError('Starting month is required')
         if starting_bt_month < 1 or starting_bt_month > 12:
-            raise ValueError("Starting month must be between 1 and 12")
+            raise ValueError('Starting month must be between 1 and 12')
 
     force = force_service.get_force_by_id(force_id)
     if force is None:
-        raise ValueError("Force not found")
+        raise ValueError('Force not found')
 
     opening = compute_opening_warchest(opening_warchest)
     assignments = alpha_strike_service.get_assignments_for_force(force_id)
     as_force = alpha_strike_service.get_alpha_strike_force(force_id)
 
     with session_scope() as session:
-        session.query(Campaign).update({"is_active": False})
+        session.query(Campaign).update({'is_active': False})
         campaign = Campaign(
             name=cleaned,
             ruleset=ruleset,
@@ -340,7 +338,7 @@ def create_campaign_from_force(
         for lance in force.lances:
             campaign_lance = CampaignLance(
                 campaign_id=campaign.id,
-                name=lance.name or f"Lance {lance.order + 1}",
+                name=lance.name or f'Lance {lance.order + 1}',
                 order=lance.order,
             )
             session.add(campaign_lance)
@@ -359,7 +357,7 @@ def create_campaign_from_force(
         tx = WarchestTransaction(
             campaign_id=campaign.id,
             campaign_month=None if is_aces else 1,
-            transaction_type="opening_balance",
+            transaction_type='opening_balance',
             description=opening_description,
             gross_amount=opening,
             covered_amount=0,
@@ -371,7 +369,7 @@ def create_campaign_from_force(
         campaign.updated_at = datetime.now(UTC)
         session.flush()
         logger.info(
-            "campaign_created",
+            'campaign_created',
             campaign_id=campaign.id,
             source_force=force.name,
             opening_warchest=opening,
@@ -384,7 +382,7 @@ def switch_campaign(campaign_id: int) -> Campaign | None:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
             return None
-        session.query(Campaign).update({"is_active": False})
+        session.query(Campaign).update({'is_active': False})
         campaign.is_active = True
         campaign.updated_at = datetime.now(UTC)
         session.flush()
@@ -411,25 +409,25 @@ def update_campaign(
         if name is not None:
             cleaned = name.strip()
             if not cleaned:
-                raise ValueError("Campaign name is required")
+                raise ValueError('Campaign name is required')
             campaign.name = cleaned
         if status is not None:
             if status not in CAMPAIGN_STATUSES:
-                raise ValueError("Invalid campaign status")
+                raise ValueError('Invalid campaign status')
             campaign.status = status
         if current_campaign_month is not None:
             if current_campaign_month < 1:
-                raise ValueError("Campaign month must be 1 or greater")
+                raise ValueError('Campaign month must be 1 or greater')
             campaign.current_campaign_month = current_campaign_month
         if starting_bt_year is not ...:
             year = starting_bt_year
             if year is not None and (year < 1000 or year > 9999):
-                raise ValueError("Starting year must be a 4-digit year")
+                raise ValueError('Starting year must be a 4-digit year')
             campaign.starting_bt_year = year
         if starting_bt_month is not ...:
             month = starting_bt_month
             if month is not None and (month < 1 or month > 12):
-                raise ValueError("Starting month must be between 1 and 12")
+                raise ValueError('Starting month must be between 1 and 12')
             campaign.starting_bt_month = month
         if current_location is not ...:
             loc = current_location
@@ -441,7 +439,7 @@ def update_campaign(
             campaign.reputation = reputation
         if scale is not None:
             if scale < 1 or scale > 5:
-                raise ValueError("Scale must be between 1 and 5")
+                raise ValueError('Scale must be between 1 and 5')
             campaign.scale = scale
         if notes is not ...:
             value = notes
@@ -470,15 +468,9 @@ def delete_campaign(campaign_id: int) -> bool:
         from ..models.aces_sortie_report import AcesSortieReport, SortiePilotShare
         from ..models.story_keyword_event import StoryKeywordEvent
 
-        session.query(PilotAdvancementEvent).filter(
-            PilotAdvancementEvent.campaign_id == campaign_id
-        ).delete()
-        session.query(StoryKeywordEvent).filter(
-            StoryKeywordEvent.campaign_id == campaign_id
-        ).delete()
-        session.query(AcesSortieReport).filter(
-            AcesSortieReport.campaign_id == campaign_id
-        ).delete()
+        session.query(PilotAdvancementEvent).filter(PilotAdvancementEvent.campaign_id == campaign_id).delete()
+        session.query(StoryKeywordEvent).filter(StoryKeywordEvent.campaign_id == campaign_id).delete()
+        session.query(AcesSortieReport).filter(AcesSortieReport.campaign_id == campaign_id).delete()
         for model in (
             DamageEvent,
             RepairOrder,
@@ -489,45 +481,35 @@ def delete_campaign(campaign_id: int) -> bool:
             records = session.query(model).filter(model.campaign_id == campaign_id).all()
             for record in records:
                 session.delete(record)
-        sortie_ids = [
-            row[0]
-            for row in session.execute(select(Sortie.id).where(Sortie.campaign_id == campaign_id))
-        ]
+        sortie_ids = [row[0] for row in session.execute(select(Sortie.id).where(Sortie.campaign_id == campaign_id))]
         if sortie_ids:
             from ..models.sortie_recon_action import SortieReconAction
 
-            session.query(SortieReconAction).filter(
-                SortieReconAction.sortie_id.in_(sortie_ids)
-            ).delete(synchronize_session=False)
-            session.query(SortiePilotShare).filter(
-                SortiePilotShare.sortie_id.in_(sortie_ids)
-            ).delete(synchronize_session=False)
+            session.query(SortieReconAction).filter(SortieReconAction.sortie_id.in_(sortie_ids)).delete(
+                synchronize_session=False
+            )
+            session.query(SortiePilotShare).filter(SortiePilotShare.sortie_id.in_(sortie_ids)).delete(
+                synchronize_session=False
+            )
             records = session.query(SortieUnit).filter(SortieUnit.sortie_id.in_(sortie_ids)).all()
             for record in records:
                 session.delete(record)
         session.query(Sortie).filter(Sortie.campaign_id == campaign_id).delete()
         contract_ids = [
-            row[0]
-            for row in session.execute(
-                select(Contract.id).where(Contract.campaign_id == campaign_id)
-            )
+            row[0] for row in session.execute(select(Contract.id).where(Contract.campaign_id == campaign_id))
         ]
         if contract_ids:
-            roster = (
-                session.query(ContractUnit).filter(ContractUnit.contract_id.in_(contract_ids)).all()
-            )
+            roster = session.query(ContractUnit).filter(ContractUnit.contract_id.in_(contract_ids)).all()
             for record in roster:
                 session.delete(record)
-        session.query(WarchestTransaction).filter(
-            WarchestTransaction.campaign_id == campaign_id
-        ).delete()
+        session.query(WarchestTransaction).filter(WarchestTransaction.campaign_id == campaign_id).delete()
         session.query(TravelEvent).filter(TravelEvent.campaign_id == campaign_id).delete()
         session.query(Contract).filter(Contract.campaign_id == campaign_id).delete()
         session.query(CampaignPilot).filter(CampaignPilot.campaign_id == campaign_id).delete()
         session.query(CampaignUnit).filter(CampaignUnit.campaign_id == campaign_id).delete()
         session.query(CampaignLance).filter(CampaignLance.campaign_id == campaign_id).delete()
         session.delete(campaign)
-        logger.info("campaign_deleted", campaign_id=campaign_id)
+        logger.info('campaign_deleted', campaign_id=campaign_id)
         return True
 
 
@@ -540,16 +522,14 @@ def delete_all_campaigns() -> int:
     return deleted
 
 
-def add_campaign_lance(
-    campaign_id: int, name: str, special_rules: str | None = None
-) -> CampaignLance:
+def add_campaign_lance(campaign_id: int, name: str, special_rules: str | None = None) -> CampaignLance:
     cleaned = name.strip()
     if not cleaned:
-        raise ValueError("Lance name is required")
+        raise ValueError('Lance name is required')
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
+            raise ValueError('Campaign not found')
         next_order = len(campaign.lances)
         lance = CampaignLance(
             campaign_id=campaign_id,
@@ -563,7 +543,7 @@ def add_campaign_lance(
         return lance
 
 
-IN_SERVICE_BLOCKERS = ("retired", "truly-destroyed")
+IN_SERVICE_BLOCKERS = ('retired', 'truly-destroyed')
 
 
 def delete_campaign_lance(lance_id: int) -> CampaignLance:
@@ -575,18 +555,13 @@ def delete_campaign_lance(lance_id: int) -> CampaignLance:
     with session_scope() as session:
         lance = session.get(CampaignLance, lance_id)
         if not lance:
-            raise ValueError("Lance not found")
+            raise ValueError('Lance not found')
         members = list(
-            session.execute(
-                select(CampaignUnit).where(CampaignUnit.campaign_lance_id == lance_id)
-            ).scalars()
+            session.execute(select(CampaignUnit).where(CampaignUnit.campaign_lance_id == lance_id)).scalars()
         )
         in_service = [u for u in members if u.condition not in IN_SERVICE_BLOCKERS]
         if in_service:
-            raise ValueError(
-                f"{lance.name} still has {len(in_service)} unit(s). "
-                "Move them to another lance first."
-            )
+            raise ValueError(f'{lance.name} still has {len(in_service)} unit(s). Move them to another lance first.')
         for unit in members:
             unit.campaign_lance_id = None
         session.flush()
@@ -606,7 +581,7 @@ def update_campaign_lance(
         if name is not None:
             cleaned = name.strip()
             if not cleaned:
-                raise ValueError("Lance name is required")
+                raise ValueError('Lance name is required')
             lance.name = cleaned
         if special_rules is not ...:
             value = special_rules
@@ -629,10 +604,10 @@ def add_campaign_unit(
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
+            raise ValueError('Campaign not found')
         miniature = session.get(Miniature, miniature_id)
         if not miniature:
-            raise ValueError("Miniature not found")
+            raise ValueError('Miniature not found')
         existing = session.execute(
             select(CampaignUnit).where(
                 CampaignUnit.campaign_id == campaign_id,
@@ -640,11 +615,11 @@ def add_campaign_unit(
             )
         ).scalar_one_or_none()
         if existing:
-            raise ValueError("Miniature is already in this campaign")
+            raise ValueError('Miniature is already in this campaign')
         if lance_id is not None:
             lance = session.get(CampaignLance, lance_id)
             if not lance or lance.campaign_id != campaign_id:
-                raise ValueError("Lance not found in this campaign")
+                raise ValueError('Lance not found in this campaign')
         order = session.query(CampaignUnit).filter(CampaignUnit.campaign_id == campaign_id).count()
         unit = _snapshot_unit_from_miniature(
             session,
@@ -675,13 +650,11 @@ def update_campaign_unit(
         if not unit:
             return None
         owner = session.get(Campaign, unit.campaign_id)
-        if owner and owner.ruleset == "aces" and (condition is not None or available is not None):
-            raise ValueError(
-                "Unit condition is set by Sortie results and cannot be edited in an Aces campaign"
-            )
+        if owner and owner.ruleset == 'aces' and (condition is not None or available is not None):
+            raise ValueError('Unit condition is set by Sortie results and cannot be edited in an Aces campaign')
         if condition is not None:
             if condition not in UNIT_CONDITIONS:
-                raise ValueError("Invalid unit condition")
+                raise ValueError('Invalid unit condition')
             unit.condition = condition
             unit.available = availability_for_condition(condition, available)
         elif available is not None:
@@ -700,7 +673,7 @@ def update_campaign_unit(
             else:
                 lance = session.get(CampaignLance, lance_id)
                 if not lance or lance.campaign_id != unit.campaign_id:
-                    raise ValueError("Lance not found in this campaign")
+                    raise ValueError('Lance not found in this campaign')
                 unit.campaign_lance_id = lance.id  # type: ignore[assignment]
         session.flush()
         _ = unit.miniature
@@ -722,13 +695,13 @@ def move_campaign_unit(
     with session_scope() as session:
         unit = session.get(CampaignUnit, unit_id)
         if not unit or unit.campaign_id != campaign_id:
-            raise ValueError("Unit is not part of this campaign")
+            raise ValueError('Unit is not part of this campaign')
         if lance_id is not None:
             lance = session.get(CampaignLance, lance_id)
             if not lance or lance.campaign_id != campaign_id:
-                raise ValueError("Lance not found in this campaign")
+                raise ValueError('Lance not found in this campaign')
         if unit_id not in ordered_unit_ids or len(set(ordered_unit_ids)) != len(ordered_unit_ids):
-            raise ValueError("The new order must list the moved unit exactly once")
+            raise ValueError('The new order must list the moved unit exactly once')
         rows = {
             row.id: row
             for row in session.execute(
@@ -739,7 +712,7 @@ def move_campaign_unit(
             ).scalars()
         }
         if set(rows) != set(ordered_unit_ids):
-            raise ValueError("Every unit in the new order must belong to this campaign")
+            raise ValueError('Every unit in the new order must belong to this campaign')
         unit.campaign_lance_id = lance_id
         for position, row_id in enumerate(ordered_unit_ids):
             rows[row_id].order = position
@@ -757,14 +730,14 @@ def delete_campaign_unit(unit_id: int) -> bool:
         if not unit:
             return False
         session.query(CampaignPilot).filter(CampaignPilot.preferred_unit_id == unit_id).update(
-            {"preferred_unit_id": None}
+            {'preferred_unit_id': None}
         )
         # Reconnaissance history keeps the unit's name (unit_label) but loses the live link.
         from ..models.sortie_recon_action import SortieReconAction
 
-        session.query(SortieReconAction).filter(
-            SortieReconAction.campaign_unit_id == unit_id
-        ).update({"campaign_unit_id": None})
+        session.query(SortieReconAction).filter(SortieReconAction.campaign_unit_id == unit_id).update(
+            {'campaign_unit_id': None}
+        )
         session.delete(unit)
         return True
 
@@ -781,25 +754,25 @@ def add_campaign_pilot(
     edge_abilities: str | None = None,
     improvement_sp: int = 0,
     wounds: int = 0,
-    status: str = "alive",
+    status: str = 'alive',
     notes: str | None = None,
     preferred_unit_id: int | None = None,
 ) -> CampaignPilot:
     cleaned = name.strip()
     if not cleaned:
-        raise ValueError("Pilot name is required")
+        raise ValueError('Pilot name is required')
     if status not in PILOT_STATUSES:
-        raise ValueError("Invalid pilot status")
+        raise ValueError('Invalid pilot status')
     if wounds < 0:
-        raise ValueError("Wounds cannot be negative")
+        raise ValueError('Wounds cannot be negative')
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
+            raise ValueError('Campaign not found')
         if preferred_unit_id is not None:
             unit = session.get(CampaignUnit, preferred_unit_id)
             if not unit or unit.campaign_id != campaign_id:
-                raise ValueError("Preferred unit must belong to this campaign")
+                raise ValueError('Preferred unit must belong to this campaign')
         pilot = CampaignPilot(
             campaign_id=campaign_id,
             name=cleaned,
@@ -846,11 +819,11 @@ def update_campaign_pilot(
         if pilot.pilot_type is not None and any(
             value is not None for value in (alpha_strike_skill, edge_tokens, improvement_sp)
         ):
-            raise ValueError("Aces pilot Skill/Edge are derived from SP advancement")
+            raise ValueError('Aces pilot Skill/Edge are derived from SP advancement')
         if name is not None:
             cleaned = name.strip()
             if not cleaned:
-                raise ValueError("Pilot name is required")
+                raise ValueError('Pilot name is required')
             pilot.name = cleaned
         if callsign is not ...:
             value = callsign
@@ -873,14 +846,14 @@ def update_campaign_pilot(
             pilot.improvement_sp = improvement_sp
         if wounds is not None:
             if wounds < 0:
-                raise ValueError("Wounds cannot be negative")
+                raise ValueError('Wounds cannot be negative')
             pilot.wounds = wounds
             sync_pilot_wounded_flag(pilot)
         if status is not None:
             if status not in PILOT_STATUSES:
-                raise ValueError("Invalid pilot status")
+                raise ValueError('Invalid pilot status')
             pilot.status = status
-            if status != "alive":
+            if status != 'alive':
                 sync_pilot_wounded_flag(pilot)
         if notes is not ...:
             value = notes
@@ -891,7 +864,7 @@ def update_campaign_pilot(
             else:
                 unit = session.get(CampaignUnit, preferred_unit_id)
                 if not unit or unit.campaign_id != pilot.campaign_id:
-                    raise ValueError("Preferred unit must belong to this campaign")
+                    raise ValueError('Preferred unit must belong to this campaign')
                 pilot.preferred_unit_id = unit.id
         session.flush()
         _ = pilot.preferred_unit
@@ -905,7 +878,7 @@ def delete_campaign_pilot(pilot_id: int) -> bool:
         if not pilot:
             return False
         if pilot.pilot_type is not None:
-            raise ValueError("Aces Named Pilots cannot be deleted; mark them retired instead")
+            raise ValueError('Aces Named Pilots cannot be deleted; mark them retired instead')
         session.delete(pilot)
         return True
 
@@ -917,14 +890,14 @@ def recover_pilot_wound(pilot_id: int) -> CampaignPilot:
     with session_scope() as session:
         pilot = session.get(CampaignPilot, pilot_id)
         if not pilot:
-            raise ValueError("Pilot not found")
-        if pilot.status != "alive":
-            raise ValueError("Only living pilots can recover wounds")
+            raise ValueError('Pilot not found')
+        if pilot.status != 'alive':
+            raise ValueError('Only living pilots can recover wounds')
         if pilot.wounds <= 0:
-            raise ValueError("Pilot has no wounds to recover")
+            raise ValueError('Pilot has no wounds to recover')
         campaign = session.get(Campaign, pilot.campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
+            raise ValueError('Campaign not found')
         pilot.wounds -= 1
         sync_pilot_wounded_flag(pilot)
         session.add(
@@ -932,8 +905,8 @@ def recover_pilot_wound(pilot_id: int) -> CampaignPilot:
                 campaign_id=campaign.id,
                 campaign_pilot_id=pilot.id,
                 campaign_month=campaign.current_campaign_month,
-                event_type="recovered",
-                notes="Recovered 1 wound",
+                event_type='recovered',
+                notes='Recovered 1 wound',
             )
         )
         session.flush()
@@ -957,19 +930,19 @@ def add_warchest_transaction(
 ) -> WarchestTransaction:
     cleaned = description.strip()
     if not cleaned:
-        raise ValueError("Transaction description is required")
+        raise ValueError('Transaction description is required')
     if not transaction_type.strip():
-        raise ValueError("Transaction type is required")
+        raise ValueError('Transaction type is required')
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
-        require_between_sorties(session, campaign, "record Warchest entries")
+            raise ValueError('Campaign not found')
+        require_between_sorties(session, campaign, 'record Warchest entries')
         month = campaign_month if campaign_month is not None else campaign.current_campaign_month
-        if campaign.ruleset == "aces":
+        if campaign.ruleset == 'aces':
             month = None  # Aces is Sortie-based
         elif month is None or month < 1:
-            raise ValueError("Campaign month must be 1 or greater")
+            raise ValueError('Campaign month must be 1 or greater')
         gross = actual_amount if gross_amount is None else gross_amount
         new_balance = campaign.warchest_balance + actual_amount
         tx = WarchestTransaction(
@@ -1001,14 +974,14 @@ def create_travel_event(
     departure_campaign_month: int | None = None,
     arrival_campaign_month: int | None = None,
     jump_count: int | None = None,
-    transport_mode: str = "manual",
+    transport_mode: str = 'manual',
     standard_amount: int | None = None,
     employer_payment: int | None = None,
     actual_expense: int | None = None,
     gross_cost: int | None = None,
     covered_amount: int | None = None,
     actual_warchest_impact: int | None = None,
-    status: str = "in_transit",
+    status: str = 'in_transit',
     notes: str | None = None,
     contract_id: int | None = None,
 ) -> TravelEvent:
@@ -1020,40 +993,38 @@ def create_travel_event(
     )
 
     if status not in TRAVEL_STATUSES:
-        raise ValueError("Invalid travel status")
-    mode = (transport_mode or "manual").strip().lower()
+        raise ValueError('Invalid travel status')
+    mode = (transport_mode or 'manual').strip().lower()
     if mode not in TRANSPORT_MODES:
-        raise ValueError("Invalid transportation mode")
+        raise ValueError('Invalid transportation mode')
     origin_clean = origin.strip()
     dest_clean = destination.strip()
     if not origin_clean or not dest_clean:
-        raise ValueError("Origin and destination are required")
+        raise ValueError('Origin and destination are required')
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
+            raise ValueError('Campaign not found')
         linked_contract = None
         if contract_id is not None:
             from ..models.contract import Contract
 
             linked_contract = session.get(Contract, contract_id)
             if not linked_contract or linked_contract.campaign_id != campaign_id:
-                raise ValueError("Contract not found in this campaign")
+                raise ValueError('Contract not found in this campaign')
         scale = linked_contract.scale if linked_contract else campaign.scale
         transport_percent = linked_contract.transportation_percent if linked_contract else 0
 
         if standard_amount is None and gross_cost is not None:
             standard_amount = gross_cost
-        if mode in {"standard", "jump"}:
-            calculated = calculate_standard_transport(
-                mode, scale=scale, jump_count=jump_count
-            )
+        if mode in {'standard', 'jump'}:
+            calculated = calculate_standard_transport(mode, scale=scale, jump_count=jump_count)
             if standard_amount is None:
                 standard_amount = calculated
         if standard_amount is None:
-            raise ValueError("Standard transportation amount is required")
+            raise ValueError('Standard transportation amount is required')
         if standard_amount < 0:
-            raise ValueError("Standard transportation amount cannot be negative")
+            raise ValueError('Standard transportation amount cannot be negative')
 
         if employer_payment is None and covered_amount is not None:
             employer_payment = covered_amount
@@ -1063,22 +1034,16 @@ def create_travel_event(
             else:
                 employer_payment = 0
         if employer_payment < 0:
-            raise ValueError("Employer transportation payment cannot be negative")
+            raise ValueError('Employer transportation payment cannot be negative')
 
         if actual_expense is None:
             actual_expense = standard_amount
         if actual_expense < 0:
-            raise ValueError("Actual transportation expense cannot be negative")
+            raise ValueError('Actual transportation expense cannot be negative')
 
-        impact = (
-            actual_warchest_impact
-            if actual_warchest_impact is not None
-            else employer_payment - actual_expense
-        )
+        impact = actual_warchest_impact if actual_warchest_impact is not None else employer_payment - actual_expense
         departure = (
-            departure_campaign_month
-            if departure_campaign_month is not None
-            else campaign.current_campaign_month
+            departure_campaign_month if departure_campaign_month is not None else campaign.current_campaign_month
         )
         event = TravelEvent(
             campaign_id=campaign_id,
@@ -1105,22 +1070,22 @@ def create_travel_event(
                 WarchestTransaction(
                     campaign_id=campaign_id,
                     campaign_month=departure,
-                    transaction_type="travel",
+                    transaction_type='travel',
                     description=(
-                        f"Travel {origin_clean} → {dest_clean} "
-                        f"(employer {employer_payment} SP − expense {actual_expense} SP)"
+                        f'Travel {origin_clean} → {dest_clean} '
+                        f'(employer {employer_payment} SP − expense {actual_expense} SP)'
                     ),
                     gross_amount=-actual_expense,
                     covered_amount=employer_payment,
                     actual_amount=impact,
                     resulting_balance=new_balance,
-                    related_entity_type="travel_event",
+                    related_entity_type='travel_event',
                     related_entity_id=event.id,
                 )
             )
             campaign.warchest_balance = new_balance
 
-        if status == "arrived":
+        if status == 'arrived':
             campaign.current_location = dest_clean
             if event.arrival_campaign_month is None:
                 event.arrival_campaign_month = campaign.current_campaign_month
@@ -1131,9 +1096,7 @@ def create_travel_event(
         return event
 
 
-def complete_travel_event(
-    event_id: int, *, arrival_campaign_month: int | None = None
-) -> TravelEvent | None:
+def complete_travel_event(event_id: int, *, arrival_campaign_month: int | None = None) -> TravelEvent | None:
     with session_scope() as session:
         event = session.get(TravelEvent, event_id)
         if not event:
@@ -1141,11 +1104,9 @@ def complete_travel_event(
         campaign = session.get(Campaign, event.campaign_id)
         if not campaign:
             return None
-        event.status = "arrived"
+        event.status = 'arrived'
         event.arrival_campaign_month = (
-            arrival_campaign_month
-            if arrival_campaign_month is not None
-            else campaign.current_campaign_month
+            arrival_campaign_month if arrival_campaign_month is not None else campaign.current_campaign_month
         )
         campaign.current_location = event.destination
         campaign.updated_at = datetime.now(UTC)
@@ -1216,18 +1177,16 @@ def create_aces_sortie(
 
     cleaned = name.strip()
     if not cleaned:
-        raise ValueError("Sortie name is required")
+        raise ValueError('Sortie name is required')
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
-        campaign_rules.require_ruleset(campaign, "aces")
-        require_between_sorties(session, campaign, "prepare the next Sortie")
+            raise ValueError('Campaign not found')
+        campaign_rules.require_ruleset(campaign, 'aces')
+        require_between_sorties(session, campaign, 'prepare the next Sortie')
         failed = unreplayed_failed_sortie(session, campaign_id)
         if failed:
-            raise ValueError(
-                f"{failed.attempt_label} failed and must be replayed before a new Sortie begins"
-            )
+            raise ValueError(f'{failed.attempt_label} failed and must be replayed before a new Sortie begins')
         next_number = (
             session.execute(
                 select(func.coalesce(func.max(Sortie.sortie_number), 0)).where(
@@ -1245,12 +1204,12 @@ def create_aces_sortie(
             scenario_type=scenario_type.strip() if scenario_type else None,
             location=location.strip() if location else None,
             notes=notes.strip() if notes else None,
-            status="planning",
+            status='planning',
             date_played=date_played or date.today(),
             sortie_number=next_number,
             attempt_number=1,
         )
-        if scenario_pv not in (None, "") or max_pv not in (None, ""):
+        if scenario_pv not in (None, '') or max_pv not in (None, ''):
             apply_sortie_pv(sortie, campaign, scenario_pv=scenario_pv, max_pv=max_pv)
         session.add(sortie)
         session.flush()
@@ -1266,7 +1225,7 @@ def _validate_aces_starting_force(force_id: int, *, experienced: bool) -> int:
     """
     force = force_service.get_force_by_id(force_id)
     if force is None:
-        raise ValueError("Force not found")
+        raise ValueError('Force not found')
     assignments = alpha_strike_service.get_assignments_for_force(force_id)
     total_pv = 0
     unit_count = 0
@@ -1275,32 +1234,32 @@ def _validate_aces_starting_force(force_id: int, *, experienced: bool) -> int:
         for fm in lance.miniatures:
             unit_count += 1
             assignment = assignments.get(fm.id)
-            label = f"{fm.miniature.prefix} {fm.miniature.chassis}".strip()
+            label = f'{fm.miniature.prefix} {fm.miniature.chassis}'.strip()
             if assignment is None or not assignment.point_value:
                 missing.append(label)
                 continue
             type_name = assignment.unit_type_name
             if type_name and campaign_rules.aces_unit_category(type_name) is None:
                 raise ValueError(
-                    f"{label} is a {type_name}; Aces supports BattleMechs, Battle Armor, "
-                    "Combat Vehicles and Conventional Infantry"
+                    f'{label} is a {type_name}; Aces supports BattleMechs, Battle Armor, '
+                    'Combat Vehicles and Conventional Infantry'
                 )
             total_pv += int(assignment.point_value)
     if missing:
         raise ValueError(
-            "Aces force accounting needs an authoritative MUL Point Value for every unit; "
-            f"missing for: {', '.join(missing)}"
+            'Aces force accounting needs an authoritative MUL Point Value for every unit; '
+            f'missing for: {", ".join(missing)}'
         )
     if not experienced:
         if unit_count < campaign_rules.ACES_MIN_STARTING_UNITS:
             raise ValueError(
-                f"A new Aces Player Force needs at least {campaign_rules.ACES_MIN_STARTING_UNITS} "
-                f"units (this force has {unit_count})"
+                f'A new Aces Player Force needs at least {campaign_rules.ACES_MIN_STARTING_UNITS} '
+                f'units (this force has {unit_count})'
             )
         if total_pv > campaign_rules.ACES_STARTING_FORCE_PV:
             raise ValueError(
-                "A new Aces Player Force may be at most "
-                f"{campaign_rules.ACES_STARTING_FORCE_PV} PV (this force is {total_pv} PV)"
+                'A new Aces Player Force may be at most '
+                f'{campaign_rules.ACES_STARTING_FORCE_PV} PV (this force is {total_pv} PV)'
             )
     return total_pv
 
@@ -1312,7 +1271,7 @@ def create_aces_campaign(
     difficulty: str | None = None,
     existing_pilot_sp: int = 0,
     opening_warchest: int | None = None,
-    status: str = "planning",
+    status: str = 'planning',
     notes: str | None = None,
 ) -> Campaign:
     """Aces campaign creation flow.
@@ -1323,31 +1282,30 @@ def create_aces_campaign(
     penalty that stacks with the campaign difficulty.
     """
     if existing_pilot_sp < 0:
-        raise ValueError("Existing Named Pilot SP cannot be negative")
+        raise ValueError('Existing Named Pilot SP cannot be negative')
     if difficulty and difficulty.strip():
         key = difficulty.strip().lower()
         if key not in campaign_rules.ACES_DIFFICULTIES:
             raise ValueError(
-                "Difficulty must be one of: "
-                + ", ".join(k.capitalize() for k in campaign_rules.ACES_DIFFICULTIES)
+                'Difficulty must be one of: ' + ', '.join(k.capitalize() for k in campaign_rules.ACES_DIFFICULTIES)
             )
         difficulty = key.capitalize()
     else:
-        difficulty = "Standard"
+        difficulty = 'Standard'
 
     experienced = existing_pilot_sp > 0
     total_pv = _validate_aces_starting_force(force_id, experienced=experienced)
     if experienced:
         opening = opening_warchest if opening_warchest is not None else 0
-        description = "Opening Warchest (carried over)"
+        description = 'Opening Warchest (carried over)'
     else:
         unused = campaign_rules.ACES_STARTING_FORCE_PV - total_pv
         opening = unused * campaign_rules.ACES_UNUSED_PV_WARCHEST_MULTIPLIER
-        description = f"Opening Warchest ({unused} unused PV x 40 SP)"
+        description = f'Opening Warchest ({unused} unused PV x 40 SP)'
     return create_campaign_from_force(
         force_id,
         name,
-        ruleset="aces",
+        ruleset='aces',
         difficulty=difficulty,
         status=status,
         notes=notes,
@@ -1362,7 +1320,7 @@ def aces_sortie_pv_allowance(campaign_id: int) -> dict[str, Any]:
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
+            raise ValueError('Campaign not found')
         return compute_aces_pv_allowance(session, campaign)
 
 
@@ -1373,33 +1331,29 @@ def compute_aces_pv_allowance(session, campaign: Campaign) -> dict[str, Any]:
         session.execute(
             select(CampaignUnit).where(
                 CampaignUnit.campaign_id == campaign_id,
-                CampaignUnit.condition.not_in(["destroyed", "truly-destroyed", "retired"]),
+                CampaignUnit.condition.not_in(['destroyed', 'truly-destroyed', 'retired']),
                 CampaignUnit.available == True,  # noqa: E712
             )
         ).scalars()
     )
     force_pv = sum(unit.point_value or 0 for unit in units)
     difficulty_mod = campaign_rules.force_pv_modifier_percent(campaign.difficulty)
-    experienced_mod = campaign_rules.experienced_force_modifier_percent(
-        campaign.experienced_force_sp
-    )
+    experienced_mod = campaign_rules.experienced_force_modifier_percent(campaign.experienced_force_sp)
     return {
-        "force_pv": force_pv,
-        "difficulty_percent": difficulty_mod,
-        "experienced_percent": experienced_mod,
-        "allowed_pv": campaign_rules.aces_allowed_sortie_pv(
+        'force_pv': force_pv,
+        'difficulty_percent': difficulty_mod,
+        'experienced_percent': experienced_mod,
+        'allowed_pv': campaign_rules.aces_allowed_sortie_pv(
             force_pv, campaign.difficulty, campaign.experienced_force_sp
         ),
-        "objective_percent": campaign_rules.objective_sp_percent(campaign.difficulty),
+        'objective_percent': campaign_rules.objective_sp_percent(campaign.difficulty),
     }
 
 
-UNRESOLVED_SORTIE_STATUSES = ("fought", "after_action")
+UNRESOLVED_SORTIE_STATUSES = ('fought', 'after_action')
 
 
-def unresolved_aces_sortie(
-    session, campaign_id: int, *, exclude_id: int | None = None
-) -> Sortie | None:
+def unresolved_aces_sortie(session, campaign_id: int, *, exclude_id: int | None = None) -> Sortie | None:
     """An Aces Sortie that has been fought but whose After-Sortie is not yet finalized."""
     stmt = select(Sortie).where(
         Sortie.campaign_id == campaign_id,
@@ -1411,15 +1365,13 @@ def unresolved_aces_sortie(
     return session.execute(stmt.order_by(Sortie.id)).scalars().first()
 
 
-def require_between_sorties(
-    session, campaign: Campaign, action: str, *, exclude_id: int | None = None
-) -> None:
+def require_between_sorties(session, campaign: Campaign, action: str, *, exclude_id: int | None = None) -> None:
     """Aces roster and Warchest changes wait until the last Sortie is finalized."""
-    if campaign.ruleset != "aces":
+    if campaign.ruleset != 'aces':
         return
     pending = unresolved_aces_sortie(session, campaign.id, exclude_id=exclude_id)
     if pending:
-        raise ValueError(f"Finalize {pending.attempt_label} before you {action}")
+        raise ValueError(f'Finalize {pending.attempt_label} before you {action}')
 
 
 def sell_campaign_unit(campaign_id: int, campaign_unit_id: int) -> CampaignUnit:
@@ -1429,23 +1381,28 @@ def sell_campaign_unit(campaign_id: int, campaign_unit_id: int) -> CampaignUnit:
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
-        campaign_rules.require_ruleset(campaign, "aces")
-        require_between_sorties(session, campaign, "sell units")
+            raise ValueError('Campaign not found')
+        campaign_rules.require_ruleset(campaign, 'aces')
+        require_between_sorties(session, campaign, 'sell units')
         unit = session.get(CampaignUnit, campaign_unit_id)
         if not unit or unit.campaign_id != campaign_id:
-            raise ValueError("Unit is not part of this campaign")
-        if unit.condition != "active" or not unit.available or unit.damage_category not in (
-            "none",
-            "",
+            raise ValueError('Unit is not part of this campaign')
+        if (
+            unit.condition != 'active'
+            or not unit.available
+            or unit.damage_category
+            not in (
+                'none',
+                '',
+            )
         ):
-            raise ValueError("Only an active, fully repaired unit can be sold")
+            raise ValueError('Only an active, fully repaired unit can be sold')
         if not unit.point_value:
-            raise ValueError("This unit has no Point Value and cannot be valued for sale")
+            raise ValueError('This unit has no Point Value and cannot be valued for sale')
         open_repair = session.execute(
             select(RepairOrder.id).where(
                 RepairOrder.campaign_unit_id == unit.id,
-                RepairOrder.status.in_(["pending", "approved", "in_progress"]),
+                RepairOrder.status.in_(['pending', 'approved', 'in_progress']),
             )
         ).first()
         if open_repair:
@@ -1457,11 +1414,11 @@ def sell_campaign_unit(campaign_id: int, campaign_unit_id: int) -> CampaignUnit:
             .join(SortieUnit, SortieUnit.sortie_id == Sortie.id)
             .where(
                 SortieUnit.campaign_unit_id == unit.id,
-                Sortie.status.in_(["planning", "ready", "fought"]),
+                Sortie.status.in_(['planning', 'ready', 'fought']),
             )
         ).first()
         if in_sortie:
-            raise ValueError("The unit is part of a Sortie that has not been resolved yet")
+            raise ValueError('The unit is part of a Sortie that has not been resolved yet')
 
         proceeds = campaign_rules.sale_value(unit.point_value)
         new_balance = campaign.warchest_balance + proceeds
@@ -1469,22 +1426,22 @@ def sell_campaign_unit(campaign_id: int, campaign_unit_id: int) -> CampaignUnit:
             WarchestTransaction(
                 campaign_id=campaign.id,
                 campaign_month=campaign.current_campaign_month,
-                transaction_type="unit_sale",
-                description=f"Sold {unit.display_name or unit.chassis}",
+                transaction_type='unit_sale',
+                description=f'Sold {unit.display_name or unit.chassis}',
                 gross_amount=proceeds,
                 covered_amount=0,
                 actual_amount=proceeds,
                 resulting_balance=new_balance,
-                related_entity_type="campaign_unit",
+                related_entity_type='campaign_unit',
                 related_entity_id=unit.id,
             )
         )
         campaign.warchest_balance = new_balance
         campaign.updated_at = datetime.now(UTC)
         # Retired from the active Player Force; the CampaignUnit row and Miniature remain.
-        unit.condition = "retired"
+        unit.condition = 'retired'
         unit.available = False
-        unit.notes = f"Sold for {proceeds} SP"
+        unit.notes = f'Sold for {proceeds} SP'
         session.flush()
         _ = unit.miniature
         session.expunge(unit)
@@ -1501,20 +1458,20 @@ def purchase_campaign_unit(
 ) -> CampaignUnit:
     """Spend Warchest SP to add a new (not reused/resurrected) CampaignUnit to the Player Force."""
     if not search_name or not search_name.strip():
-        raise ValueError("A unit name/chassis is required to search the MUL")
+        raise ValueError('A unit name/chassis is required to search the MUL')
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
-        campaign_rules.require_ruleset(campaign, "aces")
-        require_between_sorties(session, campaign, "buy units")
+            raise ValueError('Campaign not found')
+        campaign_rules.require_ruleset(campaign, 'aces')
+        require_between_sorties(session, campaign, 'buy units')
         if campaign.mul_faction_id is None or campaign.mul_era_id is None:
-            raise ValueError("Campaign has no MUL faction/era configured for unit purchases")
+            raise ValueError('Campaign has no MUL faction/era configured for unit purchases')
 
         if campaign_lance_id is not None:
             lance = session.get(CampaignLance, campaign_lance_id)
             if not lance or lance.campaign_id != campaign.id:
-                raise ValueError("Invalid Campaign Lance")
+                raise ValueError('Invalid Campaign Lance')
 
         raw = mul_service.find_unit_in_search_results(
             search_name,
@@ -1525,21 +1482,16 @@ def purchase_campaign_unit(
         )
         parsed = mul_service.parse_mul_unit(raw)
         if not parsed.point_value:
-            raise ValueError(
-                "Selected unit has no valid MUL Point Value and cannot be purchased."
-            )
+            raise ValueError('Selected unit has no valid MUL Point Value and cannot be purchased.')
 
         cost = campaign_rules.purchase_cost(parsed.point_value)
         if campaign.warchest_balance < cost:
             raise ValueError(
-                f"Insufficient Warchest: purchase costs {cost} SP, "
-                f"Warchest has {campaign.warchest_balance} SP"
+                f'Insufficient Warchest: purchase costs {cost} SP, Warchest has {campaign.warchest_balance} SP'
             )
 
         order = session.execute(
-            select(func.coalesce(func.max(CampaignUnit.order), -1)).where(
-                CampaignUnit.campaign_id == campaign.id
-            )
+            select(func.coalesce(func.max(CampaignUnit.order), -1)).where(CampaignUnit.campaign_id == campaign.id)
         ).scalar_one()
         unit = CampaignUnit(
             campaign_id=campaign.id,
@@ -1552,11 +1504,11 @@ def purchase_campaign_unit(
             point_value=parsed.point_value,
             unit_type_id=parsed.unit_type_id,
             unit_type_name=parsed.unit_type_name,
-            display_name=f"{parsed.name} {parsed.variant}".strip(),
+            display_name=f'{parsed.name} {parsed.variant}'.strip(),
             mul_snapshot_json=json.dumps(raw),
             is_omni=unit_is_omni(raw, parsed.variant),
-            condition="active",
-            damage_category="none",
+            condition='active',
+            damage_category='none',
             available=True,
             order=int(order) + 1,
         )
@@ -1568,13 +1520,13 @@ def purchase_campaign_unit(
             WarchestTransaction(
                 campaign_id=campaign.id,
                 campaign_month=campaign.current_campaign_month,
-                transaction_type="unit_purchase",
-                description=f"Purchased {unit.display_name}",
+                transaction_type='unit_purchase',
+                description=f'Purchased {unit.display_name}',
                 gross_amount=-cost,
                 covered_amount=0,
                 actual_amount=-cost,
                 resulting_balance=new_balance,
-                related_entity_type="campaign_unit",
+                related_entity_type='campaign_unit',
                 related_entity_id=unit.id,
             )
         )
@@ -1593,7 +1545,7 @@ def get_units_missing_pv(campaign_id: int) -> list[CampaignUnit]:
                 select(CampaignUnit).where(
                     CampaignUnit.campaign_id == campaign_id,
                     CampaignUnit.point_value.is_(None),
-                    CampaignUnit.condition.not_in(["truly-destroyed", "retired"]),
+                    CampaignUnit.condition.not_in(['truly-destroyed', 'retired']),
                 )
             ).scalars()
         )
@@ -1607,12 +1559,12 @@ def get_aces_force_summary(campaign_id: int) -> dict[str, Any]:
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
+            raise ValueError('Campaign not found')
         active_units = list(
             session.execute(
                 select(CampaignUnit).where(
                     CampaignUnit.campaign_id == campaign_id,
-                    CampaignUnit.condition.not_in(["truly-destroyed", "retired"]),
+                    CampaignUnit.condition.not_in(['truly-destroyed', 'retired']),
                     CampaignUnit.available == True,  # noqa: E712
                 )
             ).scalars()
@@ -1621,26 +1573,26 @@ def get_aces_force_summary(campaign_id: int) -> dict[str, Any]:
         named_pilot_count = session.execute(
             select(func.count(CampaignPilot.id)).where(
                 CampaignPilot.campaign_id == campaign_id,
-                CampaignPilot.status == "alive",
+                CampaignPilot.status == 'alive',
             )
         ).scalar_one()
         completed_sorties = session.execute(
             select(func.count(Sortie.id)).where(
                 Sortie.campaign_id == campaign_id,
-                Sortie.status.in_(["after_action", "closed"]),
+                Sortie.status.in_(['after_action', 'closed']),
             )
         ).scalar_one()
         allowance = compute_aces_pv_allowance(session, campaign)
         return {
-            "pv_allowance": allowance,
-            "experienced_force_sp": campaign.experienced_force_sp,
-            "total_active_pv": total_pv,
-            "active_unit_count": len(active_units),
-            "warchest_balance": campaign.warchest_balance,
-            "difficulty": campaign.difficulty,
-            "named_pilot_count": named_pilot_count,
-            "completed_sortie_count": completed_sorties,
-            "units_missing_pv": len(get_units_missing_pv(campaign_id)),
+            'pv_allowance': allowance,
+            'experienced_force_sp': campaign.experienced_force_sp,
+            'total_active_pv': total_pv,
+            'active_unit_count': len(active_units),
+            'warchest_balance': campaign.warchest_balance,
+            'difficulty': campaign.difficulty,
+            'named_pilot_count': named_pilot_count,
+            'completed_sortie_count': completed_sorties,
+            'units_missing_pv': len(get_units_missing_pv(campaign_id)),
         }
 
 
@@ -1662,53 +1614,44 @@ def get_campaign_log(campaign_id: int) -> list[dict[str, Any]]:
         ).scalars():
             entries.append(
                 {
-                    "type": "warchest",
-                    "campaign_month": tx.campaign_month,
-                    "created_at": tx.created_at,
-                    "summary": f"{tx.transaction_type}: {tx.description}",
-                    "amount": tx.actual_amount,
+                    'type': 'warchest',
+                    'campaign_month': tx.campaign_month,
+                    'created_at': tx.created_at,
+                    'summary': f'{tx.transaction_type}: {tx.description}',
+                    'amount': tx.actual_amount,
                 }
             )
 
-        for evt in session.execute(
-            select(DamageEvent).where(DamageEvent.campaign_id == campaign_id)
-        ).scalars():
+        for evt in session.execute(select(DamageEvent).where(DamageEvent.campaign_id == campaign_id)).scalars():
             entries.append(
                 {
-                    "type": "damage",
-                    "campaign_month": evt.campaign_month,
-                    "created_at": evt.created_at,
-                    "summary": (
-                        f"Damage: {evt.damage_category}"
-                        + (f" ({evt.notes})" if evt.notes else "")
-                    ),
-                    "amount": None,
+                    'type': 'damage',
+                    'campaign_month': evt.campaign_month,
+                    'created_at': evt.created_at,
+                    'summary': (f'Damage: {evt.damage_category}' + (f' ({evt.notes})' if evt.notes else '')),
+                    'amount': None,
                 }
             )
 
-        for order in session.execute(
-            select(RepairOrder).where(RepairOrder.campaign_id == campaign_id)
-        ).scalars():
+        for order in session.execute(select(RepairOrder).where(RepairOrder.campaign_id == campaign_id)).scalars():
             entries.append(
                 {
-                    "type": "repair",
-                    "campaign_month": order.campaign_month,
-                    "created_at": order.created_at,
-                    "summary": f"Repair ({order.damage_category}): {order.gross_cost} SP",
-                    "amount": order.actual_cost,
+                    'type': 'repair',
+                    'campaign_month': order.campaign_month,
+                    'created_at': order.created_at,
+                    'summary': f'Repair ({order.damage_category}): {order.gross_cost} SP',
+                    'amount': order.actual_cost,
                 }
             )
 
-        for order in session.execute(
-            select(RearmOrder).where(RearmOrder.campaign_id == campaign_id)
-        ).scalars():
+        for order in session.execute(select(RearmOrder).where(RearmOrder.campaign_id == campaign_id)).scalars():
             entries.append(
                 {
-                    "type": "rearm",
-                    "campaign_month": order.campaign_month,
-                    "created_at": order.created_at,
-                    "summary": f"Rearm: {order.gross_cost} SP",
-                    "amount": order.actual_cost,
+                    'type': 'rearm',
+                    'campaign_month': order.campaign_month,
+                    'created_at': order.created_at,
+                    'summary': f'Rearm: {order.gross_cost} SP',
+                    'amount': order.actual_cost,
                 }
             )
 
@@ -1717,14 +1660,14 @@ def get_campaign_log(campaign_id: int) -> list[dict[str, Any]]:
         ).scalars():
             entries.append(
                 {
-                    "type": "pilot_injury",
-                    "campaign_month": evt.campaign_month,
-                    "created_at": evt.created_at,
-                    "summary": f"Pilot {evt.event_type}" + (f": {evt.notes}" if evt.notes else ""),
-                    "amount": None,
+                    'type': 'pilot_injury',
+                    'campaign_month': evt.campaign_month,
+                    'created_at': evt.created_at,
+                    'summary': f'Pilot {evt.event_type}' + (f': {evt.notes}' if evt.notes else ''),
+                    'amount': None,
                 }
             )
 
         # Chaos orders by campaign month first; Aces has none, so it is purely chronological.
-        entries.sort(key=lambda e: (e["campaign_month"] or 0, e["created_at"]))
+        entries.sort(key=lambda e: (e['campaign_month'] or 0, e['created_at']))
         return entries

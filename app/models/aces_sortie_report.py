@@ -19,13 +19,13 @@ class AcesSortieReport(Base):
     Sortie Report never depends on current pilot/unit/campaign state.
     """
 
-    __tablename__ = "aces_sortie_reports"
+    __tablename__ = 'aces_sortie_reports'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     sortie_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("sorties.id", ondelete="CASCADE"), nullable=False, unique=True
+        Integer, ForeignKey('sorties.id', ondelete='CASCADE'), nullable=False, unique=True
     )
-    campaign_id: Mapped[int] = mapped_column(Integer, ForeignKey("campaigns.id"), nullable=False)
+    campaign_id: Mapped[int] = mapped_column(Integer, ForeignKey('campaigns.id'), nullable=False)
     difficulty: Mapped[str | None] = mapped_column(String(32), nullable=True)
     objective_percent: Mapped[int] = mapped_column(Integer, nullable=False, default=100)
     force_pv: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -61,29 +61,25 @@ class AcesSortieReport(Base):
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC))
 
-    sortie: Mapped[Sortie] = relationship("Sortie")
+    sortie: Mapped[Sortie] = relationship('Sortie')
 
 
-@event.listens_for(AcesSortieReport, "before_update")
+@event.listens_for(AcesSortieReport, 'before_update')
 def _lock_finalized(mapper, connection, target) -> None:  # noqa: ARG001
     history = inspect(target).attrs.finalized.history
     was_final = history.deleted[0] if history.deleted else target.finalized
     if was_final:
-        raise ValueError("A finalized Sortie Report is immutable")
+        raise ValueError('A finalized Sortie Report is immutable')
 
 
 class SortiePilotShare(Base):
     """A Named Pilot's improvement entitlement from one Aces Sortie (and its allocation)."""
 
-    __tablename__ = "sortie_pilot_shares"
+    __tablename__ = 'sortie_pilot_shares'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    sortie_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("sorties.id", ondelete="CASCADE"), nullable=False
-    )
-    campaign_pilot_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("campaign_pilots.id"), nullable=False
-    )
+    sortie_id: Mapped[int] = mapped_column(Integer, ForeignKey('sorties.id', ondelete='CASCADE'), nullable=False)
+    campaign_pilot_id: Mapped[int] = mapped_column(Integer, ForeignKey('campaign_pilots.id'), nullable=False)
     callsign: Mapped[str] = mapped_column(String(64), nullable=False)
     pilot_type: Mapped[str | None] = mapped_column(String(2), nullable=True)
     state: Mapped[str] = mapped_column(String(24), nullable=False)

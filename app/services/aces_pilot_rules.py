@@ -10,9 +10,9 @@ from __future__ import annotations
 from fractions import Fraction
 
 PILOT_TYPES = {
-    "BM": "BattleMech",
-    "CV": "Combat Vehicle",
-    "BA": "Battle Armor",
+    'BM': 'BattleMech',
+    'CV': 'Combat Vehicle',
+    'BA': 'Battle Armor',
 }
 
 MIN_NAMED_PILOTS = 2
@@ -43,18 +43,18 @@ EDGE_ABILITY_THRESHOLDS = ((0, 0), (60, 1), (180, 2), (360, 3), (600, 4), (900, 
 # Centralised catalogue. A plain constant (not a DB enum) so new Aces versions can add
 # abilities without a schema migration.
 EDGE_ABILITIES = (
-    "Marksman",
-    "Bulwark",
-    "Patient",
-    "Cautious",
-    "Protector",
-    "Coolant Flush",
-    "Jumping Jack",
-    "Melee Specialist",
-    "Nimble",
-    "Speed Demon",
-    "Assassin",
-    "Forward Observer",
+    'Marksman',
+    'Bulwark',
+    'Patient',
+    'Cautious',
+    'Protector',
+    'Coolant Flush',
+    'Jumping Jack',
+    'Melee Specialist',
+    'Nimble',
+    'Speed Demon',
+    'Assassin',
+    'Forward Observer',
 )
 
 
@@ -80,46 +80,42 @@ def ability_count_for_sp(ability_sp: int) -> int:
 
 def derive_state(skill_sp: int, edge_sp: int, ability_sp: int) -> dict[str, int]:
     return {
-        "skill": skill_for_sp(skill_sp),
-        "edge_tokens": edge_tokens_for_sp(edge_sp),
-        "ability_count": ability_count_for_sp(ability_sp),
+        'skill': skill_for_sp(skill_sp),
+        'edge_tokens': edge_tokens_for_sp(edge_sp),
+        'ability_count': ability_count_for_sp(ability_sp),
     }
 
 
 def validate_allocation(total_sp: int, skill_sp: int, edge_sp: int, ability_sp: int) -> None:
     """Every SP received must be allocated, none negative, none left over."""
     if min(skill_sp, edge_sp, ability_sp) < 0:
-        raise ValueError("SP allocations cannot be negative")
+        raise ValueError('SP allocations cannot be negative')
     allocated = skill_sp + edge_sp + ability_sp
     if allocated != total_sp:
-        raise ValueError(
-            f"All {total_sp} SP must be allocated (Skill + Edge + Abilities = {allocated})"
-        )
+        raise ValueError(f'All {total_sp} SP must be allocated (Skill + Edge + Abilities = {allocated})')
 
 
-def validate_ability_selection(
-    existing: list[str], selected: list[str], required_count: int
-) -> None:
+def validate_ability_selection(existing: list[str], selected: list[str], required_count: int) -> None:
     """Exactly the newly earned number of unique, unowned, catalogue abilities."""
     if len(selected) != required_count:
-        plural = "y" if required_count == 1 else "ies"
-        raise ValueError(f"Select exactly {required_count} new Edge Abilit{plural}")
+        plural = 'y' if required_count == 1 else 'ies'
+        raise ValueError(f'Select exactly {required_count} new Edge Abilit{plural}')
     if len(set(selected)) != len(selected):
-        raise ValueError("Edge Abilities cannot be selected twice")
+        raise ValueError('Edge Abilities cannot be selected twice')
     for name in selected:
         if name not in EDGE_ABILITIES:
-            raise ValueError(f"Unknown Edge Ability: {name}")
+            raise ValueError(f'Unknown Edge Ability: {name}')
         if name in existing:
-            raise ValueError(f"Pilot already has Edge Ability: {name}")
+            raise ValueError(f'Pilot already has Edge Ability: {name}')
 
 
 def thresholds_payload() -> dict:
     """Threshold tables for the client-side allocation preview."""
     return {
-        "skill": SKILL_THRESHOLDS,
-        "edge": EDGE_TOKEN_THRESHOLDS,
-        "ability": EDGE_ABILITY_THRESHOLDS,
-        "abilities": EDGE_ABILITIES,
+        'skill': SKILL_THRESHOLDS,
+        'edge': EDGE_TOKEN_THRESHOLDS,
+        'ability': EDGE_ABILITY_THRESHOLDS,
+        'abilities': EDGE_ABILITIES,
     }
 
 
@@ -129,15 +125,15 @@ def pilot_type_for_unit_type(unit_type_name: str | None) -> str | None:
     Conventional Infantry, emplacements and anything unrecognised map to None: they
     cannot have Named Pilots.
     """
-    name = (unit_type_name or "").lower()
-    if "proto" in name:
+    name = (unit_type_name or '').lower()
+    if 'proto' in name:
         return None
-    if "mech" in name:
-        return "BM"
-    if "vehicle" in name:
-        return "CV"
-    if "battle armor" in name or "battlearmor" in name:
-        return "BA"
+    if 'mech' in name:
+        return 'BM'
+    if 'vehicle' in name:
+        return 'CV'
+    if 'battle armor' in name or 'battlearmor' in name:
+        return 'BA'
     return None
 
 
@@ -148,10 +144,10 @@ def unit_accepts_pilot(unit_type_name: str | None, pilot_type: str | None) -> bo
 
 # --- Sortie pilot-improvement SP -----------------------------------------------------------
 
-PARTICIPANT = "participant"
-NON_PARTICIPANT = "non_participant"
-KILLED = "killed"
-DEAD = "dead"
+PARTICIPANT = 'participant'
+NON_PARTICIPANT = 'non_participant'
+KILLED = 'killed'
+DEAD = 'dead'
 
 
 def pilot_sp_cap(state: str, max_sp: int) -> int:
@@ -183,8 +179,7 @@ def distribute_pilot_sp(earnings: int, max_sp: int, states: dict[int, str]) -> d
         return caps
 
     weights = {
-        pid: 2 if state == PARTICIPANT else 1 if state == NON_PARTICIPANT else 0
-        for pid, state in states.items()
+        pid: 2 if state == PARTICIPANT else 1 if state == NON_PARTICIPANT else 0 for pid, state in states.items()
     }
     total_weight = sum(weights.values())
     if total_weight == 0:

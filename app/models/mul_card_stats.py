@@ -14,7 +14,7 @@ class MulCardStats(Base):
     Kept separate from ``mul_units`` so re-importing the data file never discards them.
     """
 
-    __tablename__ = "mul_card_stats"
+    __tablename__ = 'mul_card_stats'
 
     unit_id: Mapped[str] = mapped_column(String(16), primary_key=True)
     stats_json: Mapped[str] = mapped_column(Text, nullable=False)

@@ -36,13 +36,13 @@ class BudgetStatus:
 
     def to_dict(self) -> dict:
         return {
-            "total_pv": self.total_pv,
-            "configured_count": self.configured_count,
-            "unconfigured_count": self.unconfigured_count,
-            "point_budget": self.point_budget,
-            "fudge_percent": self.fudge_percent,
-            "effective_budget": self.effective_budget,
-            "status": self.status,
+            'total_pv': self.total_pv,
+            'configured_count': self.configured_count,
+            'unconfigured_count': self.unconfigured_count,
+            'point_budget': self.point_budget,
+            'fudge_percent': self.fudge_percent,
+            'effective_budget': self.effective_budget,
+            'status': self.status,
         }
 
 
@@ -72,16 +72,16 @@ def compute_budget_status(
             point_budget=None,
             fudge_percent=fudge_percent,
             effective_budget=None,
-            status="none",
+            status='none',
         )
 
     effective = int(point_budget * (1 + fudge_percent / 100))
     if total_pv <= point_budget:
-        status = "within" if total_pv > 0 else "under"
+        status = 'within' if total_pv > 0 else 'under'
     elif total_pv <= effective:
-        status = "over_fudge"
+        status = 'over_fudge'
     else:
-        status = "over_hard"
+        status = 'over_hard'
 
     return BudgetStatus(
         total_pv=total_pv,
@@ -122,14 +122,14 @@ def enable_alpha_strike(
     faction = mul_service.get_faction_by_id(mul_faction_id)
     era = mul_service.get_era_by_id(mul_era_id)
     if not faction:
-        raise ValueError("Invalid faction")
+        raise ValueError('Invalid faction')
     if not era:
-        raise ValueError("Invalid era")
+        raise ValueError('Invalid era')
 
     with session_scope() as session:
         force = session.get(Force, force_id)
         if not force:
-            raise ValueError("Force not found")
+            raise ValueError('Force not found')
 
         existing = session.execute(
             select(AlphaStrikeForce).where(AlphaStrikeForce.force_id == force_id)
@@ -138,8 +138,8 @@ def enable_alpha_strike(
         if existing:
             existing.mul_faction_id = mul_faction_id
             existing.mul_era_id = mul_era_id
-            existing.faction_name = faction["name"]
-            existing.era_name = era["name"]
+            existing.faction_name = faction['name']
+            existing.era_name = era['name']
             existing.point_budget = point_budget
             existing.fudge_percent = fudge_percent
             row = existing
@@ -148,8 +148,8 @@ def enable_alpha_strike(
                 force_id=force_id,
                 mul_faction_id=mul_faction_id,
                 mul_era_id=mul_era_id,
-                faction_name=faction["name"],
-                era_name=era["name"],
+                faction_name=faction['name'],
+                era_name=era['name'],
                 point_budget=point_budget,
                 fudge_percent=fudge_percent,
             )
@@ -157,10 +157,10 @@ def enable_alpha_strike(
 
         session.flush()
         logger.info(
-            "alpha_strike_enabled",
+            'alpha_strike_enabled',
             force_id=force_id,
-            faction=faction["name"],
-            era=era["name"],
+            faction=faction['name'],
+            era=era['name'],
         )
         session.expunge(row)
         document_service.mark_force_dirty(force_id)
@@ -198,9 +198,7 @@ def get_assignments_for_force(force_id: int) -> dict[int, AlphaStrikeAssignment]
         fm_ids = [fm.id for lance in force.lances for fm in lance.miniatures]
         if not fm_ids:
             return {}
-        stmt = select(AlphaStrikeAssignment).where(
-            AlphaStrikeAssignment.force_miniature_id.in_(fm_ids)
-        )
+        stmt = select(AlphaStrikeAssignment).where(AlphaStrikeAssignment.force_miniature_id.in_(fm_ids))
         rows = list(session.execute(stmt).scalars().all())
         for row in rows:
             session.expunge(row)
@@ -245,9 +243,7 @@ def get_lance_pv_totals(force_id: int) -> dict[int, int]:
     assignments = get_assignments_for_force(force_id)
     totals: dict[int, int] = {}
     for lance in force.lances:
-        totals[lance.id] = sum(
-            assignments[fm.id].adjusted_pv for fm in lance.miniatures if fm.id in assignments
-        )
+        totals[lance.id] = sum(assignments[fm.id].adjusted_pv for fm in lance.miniatures if fm.id in assignments)
     return totals
 
 
@@ -271,7 +267,7 @@ def assign_variant(
 ) -> AlphaStrikeAssignment:
     as_force = get_alpha_strike_force(force_id)
     if not as_force:
-        raise ValueError("Alpha Strike is not configured for this force")
+        raise ValueError('Alpha Strike is not configured for this force')
 
     raw = mul_service.find_unit_in_search_results(
         search_name,
@@ -285,15 +281,13 @@ def assign_variant(
     with session_scope() as session:
         fm = session.get(ForceMiniature, force_miniature_id)
         if not fm:
-            raise ValueError("Invalid force miniature")
+            raise ValueError('Invalid force miniature')
         _ = fm.lance
         if fm.lance.force_id != force_id:
-            raise ValueError("Invalid force miniature")
+            raise ValueError('Invalid force miniature')
 
         existing = session.execute(
-            select(AlphaStrikeAssignment).where(
-                AlphaStrikeAssignment.force_miniature_id == force_miniature_id
-            )
+            select(AlphaStrikeAssignment).where(AlphaStrikeAssignment.force_miniature_id == force_miniature_id)
         ).scalar_one_or_none()
 
         if existing:
@@ -324,7 +318,7 @@ def assign_variant(
 
         session.flush()
         logger.info(
-            "alpha_strike_variant_assigned",
+            'alpha_strike_variant_assigned',
             force_id=force_id,
             force_miniature_id=force_miniature_id,
             variant=unit.variant,
@@ -338,23 +332,18 @@ def assign_variant(
 def set_skill(force_id: int, skill: int, force_miniature_id: int | None = None) -> int:
     """Set pilot skill on one assigned slot, or on every assigned slot of the force."""
     if not MIN_SKILL <= skill <= MAX_SKILL:
-        raise ValueError(f"Skill must be from {MIN_SKILL} to {MAX_SKILL}")
+        raise ValueError(f'Skill must be from {MIN_SKILL} to {MAX_SKILL}')
     with session_scope() as session:
-        stmt = (
-            select(AlphaStrikeAssignment)
-            .join(ForceMiniature)
-            .join(Lance)
-            .where(Lance.force_id == force_id)
-        )
+        stmt = select(AlphaStrikeAssignment).join(ForceMiniature).join(Lance).where(Lance.force_id == force_id)
         if force_miniature_id is not None:
             stmt = stmt.where(ForceMiniature.id == force_miniature_id)
         rows = session.execute(stmt).scalars().all()
         if not rows:
-            raise ValueError("Assign a variant before setting its skill")
+            raise ValueError('Assign a variant before setting its skill')
         for row in rows:
             row.skill = skill
     document_service.mark_force_dirty(force_id)
-    logger.info("alpha_strike_skill_set", force_id=force_id, skill=skill, units=len(rows))
+    logger.info('alpha_strike_skill_set', force_id=force_id, skill=skill, units=len(rows))
     return len(rows)
 
 
@@ -367,9 +356,7 @@ def clear_assignment(force_id: int, force_miniature_id: int) -> bool:
         if fm.lance.force_id != force_id:
             return False
         assignment = session.execute(
-            select(AlphaStrikeAssignment).where(
-                AlphaStrikeAssignment.force_miniature_id == force_miniature_id
-            )
+            select(AlphaStrikeAssignment).where(AlphaStrikeAssignment.force_miniature_id == force_miniature_id)
         ).scalar_one_or_none()
         if not assignment:
             return False
@@ -384,15 +371,15 @@ def search_variants_for_slot(
 ) -> list[dict[str, Any]]:
     as_force = get_alpha_strike_force(force_id)
     if not as_force:
-        raise ValueError("Alpha Strike is not configured for this force")
+        raise ValueError('Alpha Strike is not configured for this force')
 
     with session_scope() as session:
         fm = session.get(ForceMiniature, force_miniature_id)
         if not fm:
-            raise ValueError("Invalid force miniature")
+            raise ValueError('Invalid force miniature')
         _ = fm.lance
         if fm.lance.force_id != force_id:
-            raise ValueError("Invalid force miniature")
+            raise ValueError('Invalid force miniature')
         session.expunge(fm.miniature)
         miniature = fm.miniature
 

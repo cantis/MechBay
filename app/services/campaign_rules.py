@@ -12,35 +12,35 @@ import json
 from fractions import Fraction
 from typing import Any
 
-RULESETS = ("chaos", "aces")
+RULESETS = ('chaos', 'aces')
 
 # Aces repair: Alpha Strike Size x multiplier (highest applicable category only).
 ACES_REPAIR_MULTIPLIERS = {
-    "armour": 20,
-    "structure": 40,
-    "crippled": 60,
-    "destroyed": 100,
+    'armour': 20,
+    'structure': 40,
+    'crippled': 60,
+    'destroyed': 100,
 }
 ACES_PURCHASE_MULTIPLIER = 40
 
 # Aces campaign difficulty: (Player Force PV modifier %, Objective SP earned %).
 ACES_DIFFICULTIES = {
-    "rookie": (20, 120),
-    "standard": (0, 100),
-    "veteran": (-10, 90),
-    "elite": (-20, 80),
-    "legendary": (-30, 70),
+    'rookie': (20, 120),
+    'standard': (0, 100),
+    'veteran': (-10, 90),
+    'elite': (-20, 80),
+    'legendary': (-30, 70),
 }
 
 
 def require_valid_ruleset(ruleset: str) -> None:
     if ruleset not in RULESETS:
-        raise ValueError(f"Unknown campaign ruleset: {ruleset}")
+        raise ValueError(f'Unknown campaign ruleset: {ruleset}')
 
 
 def require_ruleset(campaign, expected: str) -> None:
     if campaign.ruleset != expected:
-        raise ValueError(f"This action is only available for {expected} campaigns")
+        raise ValueError(f'This action is only available for {expected} campaigns')
 
 
 def round_half_up(value: Fraction | int) -> int:
@@ -49,9 +49,7 @@ def round_half_up(value: Fraction | int) -> int:
     return int((fraction * 2 + 1) // 2)
 
 
-def aces_unit_size(
-    mul_snapshot_json: str | None, tonnage: int | None, unit_type_name: str | None
-) -> int | None:
+def aces_unit_size(mul_snapshot_json: str | None, tonnage: int | None, unit_type_name: str | None) -> int | None:
     """Printed Alpha Strike Size from the MUL snapshot (BFSize).
 
     Only BattleMechs may fall back to the standard tonnage bands; anything else without a
@@ -62,9 +60,9 @@ def aces_unit_size(
             raw: Any = json.loads(mul_snapshot_json)
         except (TypeError, json.JSONDecodeError):
             raw = None
-        if isinstance(raw, dict) and raw.get("BFSize"):
-            return int(raw["BFSize"])
-    if "mech" in (unit_type_name or "").lower() and "proto" not in (unit_type_name or "").lower():
+        if isinstance(raw, dict) and raw.get('BFSize'):
+            return int(raw['BFSize'])
+    if 'mech' in (unit_type_name or '').lower() and 'proto' not in (unit_type_name or '').lower():
         tons = int(tonnage or 0)
         if tons <= 0:
             return None
@@ -80,8 +78,8 @@ def aces_unit_size(
 
 def aces_repair_cost(damage: str, size: int, *, battlemech: bool) -> int:
     """Aces repair SP. Non-BattleMechs use half the printed Size, unrounded until the end."""
-    if damage == "truly-destroyed":
-        raise ValueError("A Truly Destroyed unit cannot be repaired")
+    if damage == 'truly-destroyed':
+        raise ValueError('A Truly Destroyed unit cannot be repaired')
     multiplier = ACES_REPAIR_MULTIPLIERS.get(damage)
     if multiplier is None:
         return 0
@@ -98,7 +96,7 @@ def repair_cost(
     battlemech: bool = True,
 ) -> int:
     """Gross repair SP for a damage category, dispatched by Campaign ruleset."""
-    if ruleset == "aces":
+    if ruleset == 'aces':
         if damage not in ACES_REPAIR_MULTIPLIERS:
             return 0
         if size is None:
@@ -116,8 +114,8 @@ def purchase_cost(point_value: int) -> int:
 
 def difficulty_key(difficulty: str | None) -> str:
     """Normalise free-text campaign difficulty; unknown/blank means Standard."""
-    key = (difficulty or "").strip().lower()
-    return key if key in ACES_DIFFICULTIES else "standard"
+    key = (difficulty or '').strip().lower()
+    return key if key in ACES_DIFFICULTIES else 'standard'
 
 
 def force_pv_modifier_percent(difficulty: str | None) -> int:
@@ -154,9 +152,7 @@ def experienced_force_modifier_percent(total_pilot_sp: int) -> int:
 
 def aces_pv_allowance_percent(difficulty: str | None, experienced_sp: int = 0) -> int:
     """Combined Player Force PV modifier. The two modifiers stack additively."""
-    return force_pv_modifier_percent(difficulty) + experienced_force_modifier_percent(
-        experienced_sp
-    )
+    return force_pv_modifier_percent(difficulty) + experienced_force_modifier_percent(experienced_sp)
 
 
 def aces_allowed_sortie_pv(force_pv: int, difficulty: str | None, experienced_sp: int = 0) -> int:
@@ -174,17 +170,17 @@ def aces_omni_cost(old_pv: int, new_pv: int, size: int) -> int:
 
 def aces_unit_category(unit_type_name: str | None) -> str | None:
     """BM / BA / CV / CI for the unit categories Aces supports; None for anything else."""
-    name = (unit_type_name or "").lower()
-    if "proto" in name:
+    name = (unit_type_name or '').lower()
+    if 'proto' in name:
         return None
-    if "mech" in name:
-        return "BM"
-    if "battle armor" in name or "battlearmor" in name:
-        return "BA"
-    if "vehicle" in name:
-        return "CV"
-    if "infantry" in name:
-        return "CI"
+    if 'mech' in name:
+        return 'BM'
+    if 'battle armor' in name or 'battlearmor' in name:
+        return 'BA'
+    if 'vehicle' in name:
+        return 'CV'
+    if 'infantry' in name:
+        return 'CI'
     return None
 
 

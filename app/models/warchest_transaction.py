@@ -13,10 +13,10 @@ if TYPE_CHECKING:
 
 
 class WarchestTransaction(Base):
-    __tablename__ = "warchest_transactions"
+    __tablename__ = 'warchest_transactions'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    campaign_id: Mapped[int] = mapped_column(Integer, ForeignKey("campaigns.id"), nullable=False)
+    campaign_id: Mapped[int] = mapped_column(Integer, ForeignKey('campaigns.id'), nullable=False)
     campaign_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
     transaction_type: Mapped[str] = mapped_column(String(32), nullable=False)
     description: Mapped[str] = mapped_column(String(256), nullable=False)
@@ -29,21 +29,21 @@ class WarchestTransaction(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC))
 
-    campaign: Mapped[Campaign] = relationship("Campaign", back_populates="transactions")
+    campaign: Mapped[Campaign] = relationship('Campaign', back_populates='transactions')
 
     def to_dict(self) -> dict:
         return {
-            "id": self.id,
-            "campaign_id": self.campaign_id,
-            "campaign_month": self.campaign_month,
-            "transaction_type": self.transaction_type,
-            "description": self.description,
-            "gross_amount": self.gross_amount,
-            "covered_amount": self.covered_amount,
-            "actual_amount": self.actual_amount,
-            "resulting_balance": self.resulting_balance,
-            "related_entity_type": self.related_entity_type,
-            "related_entity_id": self.related_entity_id,
-            "notes": self.notes,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            'id': self.id,
+            'campaign_id': self.campaign_id,
+            'campaign_month': self.campaign_month,
+            'transaction_type': self.transaction_type,
+            'description': self.description,
+            'gross_amount': self.gross_amount,
+            'covered_amount': self.covered_amount,
+            'actual_amount': self.actual_amount,
+            'resulting_balance': self.resulting_balance,
+            'related_entity_type': self.related_entity_type,
+            'related_entity_id': self.related_entity_id,
+            'notes': self.notes,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
         }

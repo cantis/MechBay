@@ -36,9 +36,7 @@ def get_template_details(template_id: int) -> LanceTemplate | None:
         return template
 
 
-def create_template(
-    name: str, chassis_patterns: list[str], description: str | None = None
-) -> LanceTemplate:
+def create_template(name: str, chassis_patterns: list[str], description: str | None = None) -> LanceTemplate:
     """Create a new lance template with chassis patterns."""
     with session_scope() as session:
         template = LanceTemplate(name=name, description=description)
@@ -46,14 +44,12 @@ def create_template(
         session.flush()
 
         for idx, pattern in enumerate(chassis_patterns):
-            mini = LanceTemplateMiniature(
-                template_id=template.id, chassis_pattern=pattern, order=idx
-            )
+            mini = LanceTemplateMiniature(template_id=template.id, chassis_pattern=pattern, order=idx)
             session.add(mini)
 
         session.flush()
         logger.info(
-            "template_created",
+            'template_created',
             template_id=template.id,
             name=name,
             pattern_count=len(chassis_patterns),
@@ -76,15 +72,11 @@ def update_template(
         template.description = description
 
         # Delete existing patterns
-        session.query(LanceTemplateMiniature).filter(
-            LanceTemplateMiniature.template_id == template_id
-        ).delete()
+        session.query(LanceTemplateMiniature).filter(LanceTemplateMiniature.template_id == template_id).delete()
 
         # Add new patterns
         for idx, pattern in enumerate(chassis_patterns):
-            mini = LanceTemplateMiniature(
-                template_id=template.id, chassis_pattern=pattern, order=idx
-            )
+            mini = LanceTemplateMiniature(template_id=template.id, chassis_pattern=pattern, order=idx)
             session.add(mini)
 
         session.flush()
@@ -104,20 +96,18 @@ def delete_template(template_id: int) -> bool:
         if not template:
             return False
         session.delete(template)
-        logger.info("template_deleted", template_id=template_id)
+        logger.info('template_deleted', template_id=template_id)
         document_service.mark_inventory_dirty()
         return True
 
 
-def find_matching_miniature(
-    chassis_pattern: str, exclude_ids: set[int] | None = None
-) -> Miniature | None:
+def find_matching_miniature(chassis_pattern: str, exclude_ids: set[int] | None = None) -> Miniature | None:
     """Find first available miniature matching chassis pattern (partial match)."""
     if exclude_ids is None:
         exclude_ids = set()
 
     with session_scope() as session:
-        stmt = select(Miniature).where(Miniature.chassis.like(f"%{chassis_pattern}%"))
+        stmt = select(Miniature).where(Miniature.chassis.like(f'%{chassis_pattern}%'))
 
         if exclude_ids:
             stmt = stmt.where(Miniature.id.not_in(exclude_ids))
@@ -125,9 +115,7 @@ def find_matching_miniature(
         return session.execute(stmt).scalars().first()
 
 
-def match_template_miniatures(
-    template_id: int, exclude_ids: set[int] | None = None
-) -> dict[str, Any]:
+def match_template_miniatures(template_id: int, exclude_ids: set[int] | None = None) -> dict[str, Any]:
     """Match template patterns to available miniatures.
 
     Returns dict with:
@@ -139,7 +127,7 @@ def match_template_miniatures(
 
     template = get_template_details(template_id)
     if not template:
-        return {"matched": [], "missing": []}
+        return {'matched': [], 'missing': []}
 
     matched = []
     missing = []
@@ -153,4 +141,4 @@ def match_template_miniatures(
         else:
             missing.append(tm.chassis_pattern)
 
-    return {"matched": matched, "missing": missing, "template_name": template.name}
+    return {'matched': matched, 'missing': missing, 'template_name': template.name}

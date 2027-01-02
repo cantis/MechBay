@@ -29,7 +29,7 @@ def pilot_ability_list(pilot: CampaignPilot) -> list[str]:
     """Edge Abilities held by a pilot, in acquisition order."""
     if not pilot.edge_abilities:
         return []
-    return [name.strip() for name in pilot.edge_abilities.split(",") if name.strip()]
+    return [name.strip() for name in pilot.edge_abilities.split(',') if name.strip()]
 
 
 def apply_advancement(
@@ -51,10 +51,10 @@ def apply_advancement(
     All ``sp_received + mvp_bonus`` SP must be allocated. If the allocation crosses Edge
     Ability thresholds, exactly that many new abilities must be chosen in the same call.
     """
-    if source_type not in ("initial", "sortie"):
-        raise ValueError("Invalid advancement source")
+    if source_type not in ('initial', 'sortie'):
+        raise ValueError('Invalid advancement source')
     if sp_received < 0 or mvp_bonus < 0:
-        raise ValueError("SP received cannot be negative")
+        raise ValueError('SP received cannot be negative')
     rules.validate_allocation(sp_received + mvp_bonus, skill_sp, edge_sp, ability_sp)
 
     existing = pilot_ability_list(pilot)
@@ -65,7 +65,7 @@ def apply_advancement(
 
     # Compare against abilities actually held, not the previous threshold count, so a
     # pilot is never left with fewer abilities than their SP entitles them to.
-    required = state["ability_count"] - len(existing)
+    required = state['ability_count'] - len(existing)
     rules.validate_ability_selection(existing, new_abilities, max(required, 0))
 
     sequence = (
@@ -81,11 +81,11 @@ def apply_advancement(
     pilot.edge_sp = new_edge_sp
     pilot.ability_sp = new_ability_sp
     pilot.total_sp_earned += sp_received + mvp_bonus
-    pilot.alpha_strike_skill = state["skill"]
-    pilot.edge_tokens = state["edge_tokens"]
+    pilot.alpha_strike_skill = state['skill']
+    pilot.edge_tokens = state['edge_tokens']
     pilot.improvement_sp = pilot.total_sp_earned
     if new_abilities:
-        pilot.edge_abilities = ", ".join(existing + new_abilities)
+        pilot.edge_abilities = ', '.join(existing + new_abilities)
 
     event = PilotAdvancementEvent(
         campaign_id=pilot.campaign_id,
@@ -102,8 +102,8 @@ def apply_advancement(
         skill_sp_total=new_skill_sp,
         edge_sp_total=new_edge_sp,
         ability_sp_total=new_ability_sp,
-        skill_after=state["skill"],
-        edge_tokens_after=state["edge_tokens"],
+        skill_after=state['skill'],
+        edge_tokens_after=state['edge_tokens'],
         ability_count_after=len(existing) + len(new_abilities),
         new_abilities=json.dumps(new_abilities) if new_abilities else None,
         total_sp_after=pilot.total_sp_earned,
@@ -117,7 +117,7 @@ def count_living_pilots(session: Session, campaign_id: int) -> int:
     return session.execute(
         select(func.count(CampaignPilot.id)).where(
             CampaignPilot.campaign_id == campaign_id,
-            CampaignPilot.status == "alive",
+            CampaignPilot.status == 'alive',
             CampaignPilot.pilot_type.is_not(None),
         )
     ).scalar_one()
@@ -140,23 +140,21 @@ def create_aces_pilot(
     ``hired`` marks a new/replacement pilot bought mid-campaign: it costs 150 SP from the
     Warchest. The starting pilots of a new campaign are free.
     """
-    cleaned = (callsign or "").strip()
+    cleaned = (callsign or '').strip()
     if not cleaned:
-        raise ValueError("Callsign is required")
+        raise ValueError('Callsign is required')
     if pilot_type not in rules.PILOT_TYPES:
-        raise ValueError("Pilot Type must be BM, CV or BA")
+        raise ValueError('Pilot Type must be BM, CV or BA')
 
     with session_scope() as session:
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
-            raise ValueError("Campaign not found")
-        if campaign.ruleset != "aces":
-            raise ValueError("Named Pilot creation here is only available for Aces campaigns")
-        campaign_service.require_between_sorties(session, campaign, "add a Named Pilot")
+            raise ValueError('Campaign not found')
+        if campaign.ruleset != 'aces':
+            raise ValueError('Named Pilot creation here is only available for Aces campaigns')
+        campaign_service.require_between_sorties(session, campaign, 'add a Named Pilot')
         if count_living_pilots(session, campaign_id) >= rules.MAX_NAMED_PILOTS:
-            raise ValueError(
-                f"An Aces campaign allows at most {rules.MAX_NAMED_PILOTS} Named Pilots"
-            )
+            raise ValueError(f'An Aces campaign allows at most {rules.MAX_NAMED_PILOTS} Named Pilots')
         taken = session.execute(
             select(CampaignPilot.id).where(
                 CampaignPilot.campaign_id == campaign_id,
@@ -170,21 +168,21 @@ def create_aces_pilot(
             cost = rules.NEW_PILOT_COST
             if campaign.warchest_balance < cost:
                 raise ValueError(
-                    f"Insufficient Warchest: hiring a pilot costs {cost} SP, "
-                    f"Warchest has {campaign.warchest_balance} SP"
+                    f'Insufficient Warchest: hiring a pilot costs {cost} SP, '
+                    f'Warchest has {campaign.warchest_balance} SP'
                 )
             campaign.warchest_balance -= cost
             session.add(
                 WarchestTransaction(
                     campaign_id=campaign_id,
                     campaign_month=campaign.current_campaign_month,
-                    transaction_type="personnel",
-                    description=f"Hired Named Pilot {cleaned}",
+                    transaction_type='personnel',
+                    description=f'Hired Named Pilot {cleaned}',
                     gross_amount=-cost,
                     covered_amount=0,
                     actual_amount=-cost,
                     resulting_balance=campaign.warchest_balance,
-                    related_entity_type="campaign_pilot",
+                    related_entity_type='campaign_pilot',
                 )
             )
         pilot = CampaignPilot(
@@ -192,7 +190,7 @@ def create_aces_pilot(
             name=cleaned,
             callsign=cleaned,
             pilot_type=pilot_type,
-            status="alive",
+            status='alive',
             notes=notes.strip() if notes and notes.strip() else None,
             alpha_strike_skill=rules.skill_for_sp(0),
             edge_tokens=rules.edge_tokens_for_sp(0),
@@ -202,7 +200,7 @@ def create_aces_pilot(
         apply_advancement(
             session,
             pilot,
-            source_type="initial",
+            source_type='initial',
             skill_sp=skill_sp,
             edge_sp=edge_sp,
             ability_sp=ability_sp,
@@ -218,13 +216,13 @@ def retire_aces_pilot(pilot_id: int) -> CampaignPilot:
     with session_scope() as session:
         pilot = session.get(CampaignPilot, pilot_id)
         if not pilot or pilot.pilot_type is None:
-            raise ValueError("Aces pilot not found")
-        if pilot.status != "alive":
-            raise ValueError("Only living pilots can be retired")
+            raise ValueError('Aces pilot not found')
+        if pilot.status != 'alive':
+            raise ValueError('Only living pilots can be retired')
         campaign = session.get(Campaign, pilot.campaign_id)
         assert campaign is not None
-        campaign_service.require_between_sorties(session, campaign, "retire a Named Pilot")
-        pilot.status = "retired"
+        campaign_service.require_between_sorties(session, campaign, 'retire a Named Pilot')
+        pilot.status = 'retired'
         session.flush()
         session.expunge(pilot)
         return pilot
@@ -248,21 +246,21 @@ def get_pilot_service_history(pilot_id: int) -> dict[str, Any] | None:
         for adv in advancements:
             timeline.append(
                 {
-                    "kind": "advancement",
-                    "at": adv.created_at,
-                    "order": (adv.created_at, 0, adv.id),
-                    "event": adv,
-                    "new_abilities": json.loads(adv.new_abilities) if adv.new_abilities else [],
+                    'kind': 'advancement',
+                    'at': adv.created_at,
+                    'order': (adv.created_at, 0, adv.id),
+                    'event': adv,
+                    'new_abilities': json.loads(adv.new_abilities) if adv.new_abilities else [],
                 }
             )
         for inj in injuries:
             timeline.append(
                 {
-                    "kind": "injury",
-                    "at": inj.created_at,
-                    "order": (inj.created_at, 1, inj.id),
-                    "event": inj,
-                    "new_abilities": [],
+                    'kind': 'injury',
+                    'at': inj.created_at,
+                    'order': (inj.created_at, 1, inj.id),
+                    'event': inj,
+                    'new_abilities': [],
                 }
             )
         rows = session.execute(
@@ -270,21 +268,21 @@ def get_pilot_service_history(pilot_id: int) -> dict[str, Any] | None:
             .join(Sortie, Sortie.id == SortieUnit.sortie_id)
             .where(
                 SortieUnit.campaign_pilot_id == pilot_id,
-                Sortie.status.in_(["ready", "fought", "after_action", "closed", "failed"]),
+                Sortie.status.in_(['ready', 'fought', 'after_action', 'closed', 'failed']),
             )
             .order_by(Sortie.id)
         ).all()
         for unit_row, sortie in rows:
             timeline.append(
                 {
-                    "kind": "sortie",
-                    "at": sortie.created_at,
-                    "order": (sortie.created_at, 0, sortie.id),
-                    "event": sortie,
-                    "unit": unit_row,
-                    "is_commander": sortie.force_commander_pilot_id == pilot_id,
-                    "is_mvp": sortie.mvp_pilot_id == pilot_id,
-                    "new_abilities": [],
+                    'kind': 'sortie',
+                    'at': sortie.created_at,
+                    'order': (sortie.created_at, 0, sortie.id),
+                    'event': sortie,
+                    'unit': unit_row,
+                    'is_commander': sortie.force_commander_pilot_id == pilot_id,
+                    'is_mvp': sortie.mvp_pilot_id == pilot_id,
+                    'new_abilities': [],
                 }
             )
             session.expunge(unit_row)
@@ -292,37 +290,34 @@ def get_pilot_service_history(pilot_id: int) -> dict[str, Any] | None:
         # sequence/attempt order (with that Sortie's participation, injuries and
         # advancement), never by campaign month. Events with no Sortie sort last.
         sorties = {
-            s.id: s
-            for s in session.execute(
-                select(Sortie).where(Sortie.campaign_id == pilot.campaign_id)
-            ).scalars()
+            s.id: s for s in session.execute(select(Sortie).where(Sortie.campaign_id == pilot.campaign_id)).scalars()
         }
-        within_sortie = {"sortie": 0, "injury": 1, "advancement": 2}
+        within_sortie = {'sortie': 0, 'injury': 1, 'advancement': 2}
         for item in timeline:
-            event = item["event"]
-            if item["kind"] == "advancement" and event.source_type == "initial":
-                item["order"] = (0, 0, 0, 0, event.created_at, event.id)
+            event = item['event']
+            if item['kind'] == 'advancement' and event.source_type == 'initial':
+                item['order'] = (0, 0, 0, 0, event.created_at, event.id)
                 continue
-            sortie = event if item["kind"] == "sortie" else sorties.get(event.sortie_id)
+            sortie = event if item['kind'] == 'sortie' else sorties.get(event.sortie_id)
             if sortie is None:
-                item["order"] = (2, 0, 0, 0, event.created_at, event.id)
+                item['order'] = (2, 0, 0, 0, event.created_at, event.id)
                 continue
-            item["order"] = (
+            item['order'] = (
                 1,
                 sortie.sortie_number or 0,
                 sortie.attempt_number or 1,
-                within_sortie[item["kind"]],
+                within_sortie[item['kind']],
                 event.created_at,
                 event.id,
             )
-        timeline.sort(key=lambda item: item["order"])
+        timeline.sort(key=lambda item: item['order'])
         for item in timeline:
-            session.expunge(item["event"])
+            session.expunge(item['event'])
         abilities = pilot_ability_list(pilot)
         session.expunge(pilot)
         return {
-            "pilot": pilot,
-            "abilities": abilities,
-            "type_label": rules.PILOT_TYPES.get(pilot.pilot_type, pilot.pilot_type),
-            "timeline": timeline,
+            'pilot': pilot,
+            'abilities': abilities,
+            'type_label': rules.PILOT_TYPES.get(pilot.pilot_type, pilot.pilot_type),
+            'timeline': timeline,
         }

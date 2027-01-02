@@ -39,7 +39,7 @@ from .lance_colors import pick_lance_header_color
 logger = structlog.get_logger()
 
 FORCE_SCHEMA_VERSION = 2
-INVENTORY_FACTION_ALL = "All"
+INVENTORY_FACTION_ALL = 'All'
 
 
 @dataclass(frozen=True)
@@ -110,13 +110,13 @@ def create_force(name: str) -> Force:
     """Create a new force and set it as active, deactivating others."""
     with session_scope() as session:
         # Deactivate all existing forces
-        session.query(Force).update({"is_active": False})
+        session.query(Force).update({'is_active': False})
 
         # Create new force as active
         force = Force(name=name, is_active=True)
         session.add(force)
         session.flush()
-        logger.info("force_created", force_id=force.id, name=name)
+        logger.info('force_created', force_id=force.id, name=name)
 
         # Eager load relationships (even if empty) so object is accessible outside session
         _ = force.lances  # Access to load even if empty list
@@ -134,7 +134,7 @@ def switch_force(force_id: int) -> Force | None:
             return None
 
         # Deactivate all forces
-        session.query(Force).update({"is_active": False})
+        session.query(Force).update({'is_active': False})
 
         # Activate selected force
         force.is_active = True
@@ -146,7 +146,7 @@ def switch_force(force_id: int) -> Force | None:
 def deactivate_all_forces() -> None:
     """Deactivate all forces (clear active selection)."""
     with session_scope() as session:
-        session.query(Force).update({"is_active": False})
+        session.query(Force).update({'is_active': False})
 
 
 def rename_force(force_id: int, new_name: str) -> Force | None:
@@ -170,7 +170,7 @@ def delete_force(force_id: int) -> bool:
         if not force:
             return False
         session.delete(force)
-        logger.info("force_deleted", force_id=force_id)
+        logger.info('force_deleted', force_id=force_id)
         document_service.remove_force_document(force_id)
         return True
 
@@ -192,49 +192,41 @@ def _allocate_force_name(session, base_name: str) -> str:
     if base_name not in existing:
         return base_name
     suffix = 2
-    while f"{base_name} ({suffix})" in existing:
+    while f'{base_name} ({suffix})' in existing:
         suffix += 1
-    return f"{base_name} ({suffix})"
+    return f'{base_name} ({suffix})'
 
 
-def add_miniature_to_lance(
-    miniature_id: int, lance_id: int, position: int | None = None
-) -> dict[str, Any]:
+def add_miniature_to_lance(miniature_id: int, lance_id: int, position: int | None = None) -> dict[str, Any]:
     """Add a miniature to a lance, validating uniqueness within the force."""
     with session_scope() as session:
         lance = session.get(Lance, lance_id)
         if not lance:
-            return {"success": False, "error": "Lance not found"}
+            return {'success': False, 'error': 'Lance not found'}
 
         miniature = session.get(Miniature, miniature_id)
         if not miniature:
-            return {"success": False, "error": "Miniature not found"}
+            return {'success': False, 'error': 'Miniature not found'}
 
         # Check if miniature already in this force
         existing = (
             session.query(ForceMiniature)
             .join(Lance)
-            .filter(
-                and_(Lance.force_id == lance.force_id, ForceMiniature.miniature_id == miniature_id)
-            )
+            .filter(and_(Lance.force_id == lance.force_id, ForceMiniature.miniature_id == miniature_id))
             .first()
         )
 
         if existing:
-            logger.warning(
-                "miniature_already_in_force", miniature_id=miniature_id, force_id=lance.force_id
-            )
+            logger.warning('miniature_already_in_force', miniature_id=miniature_id, force_id=lance.force_id)
             return {
-                "success": False,
-                "error": f"Miniature already in force (Lance: {existing.lance.name or 'Unnamed'})",
+                'success': False,
+                'error': f'Miniature already in force (Lance: {existing.lance.name or "Unnamed"})',
             }
 
         # Determine position
         if position is None:
             max_order = (
-                session.query(func.max(ForceMiniature.order))
-                .filter(ForceMiniature.lance_id == lance_id)
-                .scalar()
+                session.query(func.max(ForceMiniature.order)).filter(ForceMiniature.lance_id == lance_id).scalar()
             ) or 0
             position = max_order + 1
 
@@ -244,7 +236,7 @@ def add_miniature_to_lance(
         session.flush()
 
         document_service.mark_force_dirty(lance.force_id)
-        return {"success": True, "force_miniature_id": fm.id}
+        return {'success': True, 'force_miniature_id': fm.id}
 
 
 def remove_miniature_from_force(miniature_id: int, force_id: int) -> bool:
@@ -269,14 +261,12 @@ def remove_miniature_from_force(miniature_id: int, force_id: int) -> bool:
         return deleted_count > 0
 
 
-def move_miniature_between_lances(
-    miniature_id: int, target_lance_id: int, position: int
-) -> dict[str, Any]:
+def move_miniature_between_lances(miniature_id: int, target_lance_id: int, position: int) -> dict[str, Any]:
     """Move a miniature to a different lance and position."""
     with session_scope() as session:
         target_lance = session.get(Lance, target_lance_id)
         if not target_lance:
-            return {"success": False, "error": "Target lance not found"}
+            return {'success': False, 'error': 'Target lance not found'}
 
         # Find existing assignment
         fm = (
@@ -292,7 +282,7 @@ def move_miniature_between_lances(
         )
 
         if not fm:
-            return {"success": False, "error": "Miniature not in this force"}
+            return {'success': False, 'error': 'Miniature not in this force'}
 
         # Update assignment
         fm.lance_id = target_lance_id
@@ -300,7 +290,7 @@ def move_miniature_between_lances(
         session.flush()
 
         document_service.mark_force_dirty(target_lance.force_id)
-        return {"success": True}
+        return {'success': True}
 
 
 def create_empty_lance(force_id: int, name: str | None = None) -> Lance | None:
@@ -311,16 +301,10 @@ def create_empty_lance(force_id: int, name: str | None = None) -> Lance | None:
             return None
 
         # Get next order number
-        max_order = (
-            session.query(func.max(Lance.order)).filter(Lance.force_id == force_id).scalar()
-        ) or 0
+        max_order = (session.query(func.max(Lance.order)).filter(Lance.force_id == force_id).scalar()) or 0
 
         used_colors = {
-            c
-            for c in session.execute(
-                select(Lance.header_color).where(Lance.force_id == force_id)
-            ).scalars()
-            if c
+            c for c in session.execute(select(Lance.header_color).where(Lance.force_id == force_id)).scalars() if c
         }
         lance = Lance(
             force_id=force_id,
@@ -348,7 +332,7 @@ def delete_lance(lance_id: int) -> bool:
             return False
         force_id = lance.force_id
         session.delete(lance)
-        logger.info("lance_deleted", lance_id=lance_id)
+        logger.info('lance_deleted', lance_id=lance_id)
         document_service.mark_force_dirty(force_id)
         return True
 
@@ -368,7 +352,7 @@ def get_force_miniature_assignments(force_id: int) -> dict[int, ForceMiniatureAs
         ).all()
         return {
             mini_id: ForceMiniatureAssignment(
-                lance_name=name or f"Lance {order}",
+                lance_name=name or f'Lance {order}',
                 lance_color=header_color,
             )
             for mini_id, name, header_color, order in rows
@@ -383,9 +367,7 @@ def get_miniatures_in_force(force_id: int) -> set[int]:
 def ensure_lance_header_colors(force_id: int) -> None:
     """Assign header colors to lances that do not have one yet."""
     with session_scope() as session:
-        lances = list(
-            session.execute(select(Lance).where(Lance.force_id == force_id)).scalars().all()
-        )
+        lances = list(session.execute(select(Lance).where(Lance.force_id == force_id)).scalars().all())
         used_colors = {lance.header_color for lance in lances if lance.header_color}
         updated = False
         for lance in lances:
@@ -412,9 +394,9 @@ def set_inventory_faction(force_id: int, faction: str | None) -> Force | None:
             cleaned = None
         else:
             stripped = faction.strip()
-            if not stripped or stripped.lower() == "none":
+            if not stripped or stripped.lower() == 'none':
                 cleaned = None
-            elif stripped.lower() == "all":
+            elif stripped.lower() == 'all':
                 cleaned = INVENTORY_FACTION_ALL
             else:
                 cleaned = stripped
@@ -452,17 +434,13 @@ def get_inventory_candidates(force_id: int) -> list[InventoryCandidate]:
             .join(Lance, ForceMiniature.lance_id == Lance.id)
             .where(Lance.force_id == force_id)
         ).all()
-        lance_by_mini_id = {
-            row[0]: {"name": row[1], "id": row[2], "color": row[3]} for row in assignment_rows
-        }
+        lance_by_mini_id = {row[0]: {'name': row[1], 'id': row[2], 'color': row[3]} for row in assignment_rows}
 
         for mini in miniatures:
             session.expunge(mini)
 
     if mul_filters and miniatures:
-        keys = {
-            (m.chassis, mul_service.map_miniature_type_to_mul(m.type)) for m in miniatures
-        }
+        keys = {(m.chassis, mul_service.map_miniature_type_to_mul(m.type)) for m in miniatures}
         mul_lookup = mul_service.batch_chassis_availability(
             keys,
             faction_id=mul_filters[0],
@@ -482,9 +460,9 @@ def get_inventory_candidates(force_id: int) -> list[InventoryCandidate]:
             InventoryCandidate(
                 miniature=mini,
                 in_force=in_force,
-                lance_name=lance_info["name"] if lance_info else None,
-                lance_id=lance_info["id"] if lance_info else None,
-                lance_color=lance_info["color"] if lance_info else None,
+                lance_name=lance_info['name'] if lance_info else None,
+                lance_id=lance_info['id'] if lance_info else None,
+                lance_color=lance_info['color'] if lance_info else None,
                 mul_available=mul_available,
             )
         )
@@ -498,11 +476,7 @@ def filter_inventory_candidates(
     """Optionally hide units not available under current MUL filters."""
     if not hide_unavailable:
         return candidates
-    return [
-        candidate
-        for candidate in candidates
-        if candidate.in_force or candidate.mul_available is not False
-    ]
+    return [candidate for candidate in candidates if candidate.in_force or candidate.mul_available is not False]
 
 
 def summarize_inventory_candidates(candidates: list[InventoryCandidate]) -> dict[str, int]:
@@ -513,27 +487,27 @@ def summarize_inventory_candidates(candidates: list[InventoryCandidate]) -> dict
     not_in_mul = sum(1 for c in candidates if c.mul_available is False and not c.in_force)
     available = sum(1 for c in candidates if not c.in_force and c.mul_available is not False)
     return {
-        "total": total,
-        "in_force": in_force,
-        "mul_available": mul_available,
-        "not_in_mul": not_in_mul,
-        "available": available,
+        'total': total,
+        'in_force': in_force,
+        'mul_available': mul_available,
+        'not_in_mul': not_in_mul,
+        'available': available,
     }
 
 
 def _assignment_to_export_dict(assignment: AlphaStrikeAssignment) -> dict[str, Any]:
     snapshot = json.loads(assignment.mul_snapshot_json)
     return {
-        "mul_unit_id": assignment.mul_unit_id,
-        "variant": assignment.variant,
-        "class_name": assignment.class_name,
-        "tonnage": assignment.tonnage,
-        "point_value": assignment.point_value,
-        "skill": assignment.skill,
-        "unit_type_id": assignment.unit_type_id,
-        "unit_type_name": assignment.unit_type_name,
-        "display_name": assignment.display_name,
-        "mul_snapshot": snapshot,
+        'mul_unit_id': assignment.mul_unit_id,
+        'variant': assignment.variant,
+        'class_name': assignment.class_name,
+        'tonnage': assignment.tonnage,
+        'point_value': assignment.point_value,
+        'skill': assignment.skill,
+        'unit_type_id': assignment.unit_type_id,
+        'unit_type_name': assignment.unit_type_name,
+        'display_name': assignment.display_name,
+        'mul_snapshot': snapshot,
     }
 
 
@@ -545,61 +519,61 @@ def export_force_to_json(force_id: int) -> tuple[str, str]:
     """
     force = get_force_by_id(force_id)
     if not force:
-        raise ValueError("Force not found")
+        raise ValueError('Force not found')
 
     as_config = alpha_strike_service.get_alpha_strike_force(force_id)
     assignments = alpha_strike_service.get_assignments_for_force(force_id)
 
     export_data: dict[str, Any] = {
-        "schema_version": FORCE_SCHEMA_VERSION,
-        "force_name": force.name,
-        "inventory_faction": force.inventory_faction,
-        "export_timestamp": datetime.now(UTC).isoformat(),
-        "lances": [],
+        'schema_version': FORCE_SCHEMA_VERSION,
+        'force_name': force.name,
+        'inventory_faction': force.inventory_faction,
+        'export_timestamp': datetime.now(UTC).isoformat(),
+        'lances': [],
     }
 
     if as_config:
-        export_data["alpha_strike"] = {
-            "mul_faction_id": as_config.mul_faction_id,
-            "mul_era_id": as_config.mul_era_id,
-            "faction_name": as_config.faction_name,
-            "era_name": as_config.era_name,
-            "point_budget": as_config.point_budget,
-            "fudge_percent": as_config.fudge_percent,
+        export_data['alpha_strike'] = {
+            'mul_faction_id': as_config.mul_faction_id,
+            'mul_era_id': as_config.mul_era_id,
+            'faction_name': as_config.faction_name,
+            'era_name': as_config.era_name,
+            'point_budget': as_config.point_budget,
+            'fudge_percent': as_config.fudge_percent,
         }
 
     for lance in force.lances:
         lance_data: dict[str, Any] = {
-            "name": lance.name,
-            "order": lance.order,
-            "header_color": lance.header_color,
-            "miniatures": [],
+            'name': lance.name,
+            'order': lance.order,
+            'header_color': lance.header_color,
+            'miniatures': [],
         }
 
         for fm in lance.miniatures:
             mini = fm.miniature
             mini_data: dict[str, Any] = {
-                "series": mini.series,
-                "unique_id": mini.unique_id,
-                "prefix": mini.prefix,
-                "chassis": mini.chassis,
-                "type": mini.type,
-                "faction": mini.faction,
-                "tray_id": mini.tray_id,
-                "order": fm.order,
+                'series': mini.series,
+                'unique_id': mini.unique_id,
+                'prefix': mini.prefix,
+                'chassis': mini.chassis,
+                'type': mini.type,
+                'faction': mini.faction,
+                'tray_id': mini.tray_id,
+                'order': fm.order,
             }
             assignment = assignments.get(fm.id)
             if assignment:
-                mini_data["alpha_strike"] = _assignment_to_export_dict(assignment)
-            lance_data["miniatures"].append(mini_data)
+                mini_data['alpha_strike'] = _assignment_to_export_dict(assignment)
+            lance_data['miniatures'].append(mini_data)
 
-        export_data["lances"].append(lance_data)
+        export_data['lances'].append(lance_data)
 
-    logger.info("force_exported", force_id=force_id, force_name=force.name)
+    logger.info('force_exported', force_id=force_id, force_name=force.name)
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    safe_name = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in force.name)
-    filename = f"Force_{safe_name}_{timestamp}{document_service.FORCE_EXTENSION}"
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    safe_name = ''.join(c if c.isalnum() or c in ('-', '_') else '_' for c in force.name)
+    filename = f'Force_{safe_name}_{timestamp}{document_service.FORCE_EXTENSION}'
 
     json_string = json.dumps(export_data, indent=2)
     return json_string, filename
@@ -611,75 +585,67 @@ def save_force_to_path(force_id: int, path: str | Path) -> str:
     file_path = Path(path)
     if file_path.suffix.lower() != document_service.FORCE_EXTENSION:
         file_path = file_path.with_suffix(document_service.FORCE_EXTENSION)
-    file_path.write_text(json_string, encoding="utf-8")
+    file_path.write_text(json_string, encoding='utf-8')
     resolved = str(file_path.resolve())
     document_service.set_force_path(force_id, resolved)
     document_service.clear_force_dirty(force_id)
-    logger.info("force_saved", force_id=force_id, path=resolved)
+    logger.info('force_saved', force_id=force_id, path=resolved)
     return resolved
 
 
 def _resolve_lance_header_color(lance_data: dict[str, Any], used_colors: set[str]) -> str:
-    exported = lance_data.get("header_color")
+    exported = lance_data.get('header_color')
     if exported and exported not in used_colors:
         return exported
     return pick_lance_header_color(used_colors)
 
 
-def _restore_alpha_strike_config(
-    session, force_id: int, config: dict[str, Any]
-) -> None:
+def _restore_alpha_strike_config(session, force_id: int, config: dict[str, Any]) -> None:
     # Files saved against the old MUL carry reassigned numbers, so trust the names.
-    faction = mul_service.find_by_name(mul_service.get_factions(), config.get("faction_name"))
-    era = mul_service.find_by_name(mul_service.get_eras(), config.get("era_name"))
+    faction = mul_service.find_by_name(mul_service.get_factions(), config.get('faction_name'))
+    era = mul_service.find_by_name(mul_service.get_eras(), config.get('era_name'))
     session.add(
         AlphaStrikeForce(
             force_id=force_id,
-            mul_faction_id=faction["id"] if faction else 0,
-            mul_era_id=era["id"] if era else 0,
-            faction_name=faction["name"] if faction else config.get("faction_name") or "",
-            era_name=era["name"] if era else config.get("era_name") or "",
-            point_budget=config.get("point_budget"),
-            fudge_percent=int(
-                config.get("fudge_percent", alpha_strike_service.DEFAULT_FUDGE_PERCENT)
-            ),
+            mul_faction_id=faction['id'] if faction else 0,
+            mul_era_id=era['id'] if era else 0,
+            faction_name=faction['name'] if faction else config.get('faction_name') or '',
+            era_name=era['name'] if era else config.get('era_name') or '',
+            point_budget=config.get('point_budget'),
+            fudge_percent=int(config.get('fudge_percent', alpha_strike_service.DEFAULT_FUDGE_PERCENT)),
         )
     )
 
 
-def _restore_alpha_strike_assignment(
-    session, force_miniature_id: int, assignment_data: dict[str, Any]
-) -> None:
-    snapshot = assignment_data.get("mul_snapshot")
-    if snapshot is None and assignment_data.get("mul_snapshot_json"):
-        snapshot = json.loads(assignment_data["mul_snapshot_json"])
+def _restore_alpha_strike_assignment(session, force_miniature_id: int, assignment_data: dict[str, Any]) -> None:
+    snapshot = assignment_data.get('mul_snapshot')
+    if snapshot is None and assignment_data.get('mul_snapshot_json'):
+        snapshot = json.loads(assignment_data['mul_snapshot_json'])
     if not isinstance(snapshot, dict):
-        raise ValueError("Alpha Strike assignment is missing mul_snapshot")
+        raise ValueError('Alpha Strike assignment is missing mul_snapshot')
 
     session.add(
         AlphaStrikeAssignment(
             force_miniature_id=force_miniature_id,
-            mul_unit_id=str(assignment_data["mul_unit_id"]),
-            variant=assignment_data["variant"],
-            class_name=assignment_data["class_name"],
-            tonnage=int(assignment_data["tonnage"]),
-            point_value=int(assignment_data["point_value"]),
-            skill=int(assignment_data.get("skill", BASE_SKILL)),
-            unit_type_id=mul_service.map_miniature_type_to_mul(assignment_data.get("unit_type_name"))
-            or assignment_data.get("unit_type_id"),
-            unit_type_name=assignment_data.get("unit_type_name"),
-            display_name=assignment_data["display_name"],
+            mul_unit_id=str(assignment_data['mul_unit_id']),
+            variant=assignment_data['variant'],
+            class_name=assignment_data['class_name'],
+            tonnage=int(assignment_data['tonnage']),
+            point_value=int(assignment_data['point_value']),
+            skill=int(assignment_data.get('skill', BASE_SKILL)),
+            unit_type_id=mul_service.map_miniature_type_to_mul(assignment_data.get('unit_type_name'))
+            or assignment_data.get('unit_type_id'),
+            unit_type_name=assignment_data.get('unit_type_name'),
+            display_name=assignment_data['display_name'],
             mul_snapshot_json=json.dumps(snapshot),
         )
     )
 
 
-def import_force_from_data(
-    data: dict[str, Any], *, rename_on_collision: bool = True
-) -> dict[str, Any]:
+def import_force_from_data(data: dict[str, Any], *, rename_on_collision: bool = True) -> dict[str, Any]:
     """Import a force document into the library."""
-    force_name = data.get("force_name", "Imported Force")
-    schema_version = int(data.get("schema_version") or 1)
+    force_name = data.get('force_name', 'Imported Force')
+    schema_version = int(data.get('schema_version') or 1)
 
     with session_scope() as session:
         if rename_on_collision:
@@ -687,7 +653,7 @@ def import_force_from_data(
 
         force = Force(
             name=force_name,
-            inventory_faction=data.get("inventory_faction") if schema_version >= 2 else None,
+            inventory_faction=data.get('inventory_faction') if schema_version >= 2 else None,
             is_active=False,
         )
         session.add(force)
@@ -698,7 +664,7 @@ def import_force_from_data(
         used_lance_colors: set[str] = set()
         pending_assignments: list[tuple[int, dict[str, Any]]] = []
 
-        for lance_data in data.get("lances", []):
+        for lance_data in data.get('lances', []):
             header_color = (
                 _resolve_lance_header_color(lance_data, used_lance_colors)
                 if schema_version >= 2
@@ -707,20 +673,20 @@ def import_force_from_data(
             used_lance_colors.add(header_color)
             lance = Lance(
                 force_id=force.id,
-                name=lance_data.get("name"),
-                order=lance_data.get("order", 0),
+                name=lance_data.get('name'),
+                order=lance_data.get('order', 0),
                 header_color=header_color,
             )
             session.add(lance)
             session.flush()
 
-            for mini_data in lance_data.get("miniatures", []):
+            for mini_data in lance_data.get('miniatures', []):
                 miniature = (
                     session.query(Miniature)
                     .filter(
                         and_(
-                            Miniature.series == mini_data["series"],
-                            Miniature.unique_id == mini_data["unique_id"],
+                            Miniature.series == mini_data['series'],
+                            Miniature.unique_id == mini_data['unique_id'],
                         )
                     )
                     .first()
@@ -730,26 +696,26 @@ def import_force_from_data(
                     fm = ForceMiniature(
                         lance_id=lance.id,
                         miniature_id=miniature.id,
-                        order=mini_data.get("order", 0),
+                        order=mini_data.get('order', 0),
                     )
                     session.add(fm)
                     session.flush()
                     imported_count += 1
 
-                    assignment_data = mini_data.get("alpha_strike")
+                    assignment_data = mini_data.get('alpha_strike')
                     if schema_version >= 2 and assignment_data:
                         pending_assignments.append((fm.id, assignment_data))
                 else:
                     missing_miniatures.append(
                         {
-                            "series": mini_data.get("series"),
-                            "unique_id": mini_data.get("unique_id"),
-                            "prefix": mini_data.get("prefix"),
-                            "chassis": mini_data.get("chassis"),
+                            'series': mini_data.get('series'),
+                            'unique_id': mini_data.get('unique_id'),
+                            'prefix': mini_data.get('prefix'),
+                            'chassis': mini_data.get('chassis'),
                         }
                     )
 
-        as_config = data.get("alpha_strike")
+        as_config = data.get('alpha_strike')
         if schema_version >= 2 and as_config:
             _restore_alpha_strike_config(session, force.id, as_config)
 
@@ -759,16 +725,16 @@ def import_force_from_data(
         session.flush()
         force_id = force.id
         logger.info(
-            "force_imported",
+            'force_imported',
             force_name=force.name,
             imported_count=imported_count,
             missing_count=len(missing_miniatures),
         )
 
     return {
-        "success": True,
-        "force_id": force_id,
-        "force_name": force_name,
-        "imported_miniatures": imported_count,
-        "missing_miniatures": missing_miniatures,
+        'success': True,
+        'force_id': force_id,
+        'force_name': force_name,
+        'imported_miniatures': imported_count,
+        'missing_miniatures': missing_miniatures,
     }

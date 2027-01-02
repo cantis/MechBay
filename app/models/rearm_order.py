@@ -15,16 +15,12 @@ if TYPE_CHECKING:
 
 
 class RearmOrder(Base):
-    __tablename__ = "rearm_orders"
+    __tablename__ = 'rearm_orders'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    campaign_id: Mapped[int] = mapped_column(Integer, ForeignKey("campaigns.id"), nullable=False)
-    sortie_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("sorties.id", ondelete="SET NULL"), nullable=True
-    )
-    campaign_unit_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("campaign_units.id"), nullable=False
-    )
+    campaign_id: Mapped[int] = mapped_column(Integer, ForeignKey('campaigns.id'), nullable=False)
+    sortie_id: Mapped[int | None] = mapped_column(Integer, ForeignKey('sorties.id', ondelete='SET NULL'), nullable=True)
+    campaign_unit_id: Mapped[int] = mapped_column(Integer, ForeignKey('campaign_units.id'), nullable=False)
     campaign_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
     gross_cost: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     covered_amount: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -32,6 +28,6 @@ class RearmOrder(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC))
 
-    campaign: Mapped[Campaign] = relationship("Campaign", back_populates="rearm_orders")
-    unit: Mapped[CampaignUnit] = relationship("CampaignUnit")
-    sortie: Mapped[Sortie | None] = relationship("Sortie")
+    campaign: Mapped[Campaign] = relationship('Campaign', back_populates='rearm_orders')
+    unit: Mapped[CampaignUnit] = relationship('CampaignUnit')
+    sortie: Mapped[Sortie | None] = relationship('Sortie')

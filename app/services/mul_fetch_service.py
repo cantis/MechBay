@@ -58,7 +58,7 @@ class FetchBusyError(RuntimeError):
 
 def is_available() -> bool:
     """Whether this install can open Edge to read a page."""
-    return sys.platform == "win32" and find_spec("playwright") is not None
+    return sys.platform == 'win32' and find_spec('playwright') is not None
 
 
 @contextmanager
@@ -68,7 +68,7 @@ def _edge_page(url: str, failure: str) -> Generator[Page]:
 
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(channel="msedge", headless=False)
+            browser = playwright.chromium.launch(channel='msedge', headless=False)
             try:
                 page = browser.new_page()
                 page.goto(url, timeout=_TIMEOUT_MS)
@@ -76,7 +76,7 @@ def _edge_page(url: str, failure: str) -> Generator[Page]:
             finally:
                 browser.close()
     except Error as exc:
-        logger.warning("mul_fetch_failed", url=url, error=str(exc))
+        logger.warning('mul_fetch_failed', url=url, error=str(exc))
         raise RuntimeError(failure) from exc
 
 
@@ -84,9 +84,9 @@ def _edge_page(url: str, failure: str) -> Generator[Page]:
 def _only_fetch() -> Generator[None]:
     """Allow one browser window at a time, on installs that can open one."""
     if not is_available():
-        raise RuntimeError("Fetching from the MUL needs MechBay running on Windows")
+        raise RuntimeError('Fetching from the MUL needs MechBay running on Windows')
     if not _one_at_a_time.acquire(blocking=False):
-        raise FetchBusyError("Another fetch is still running. Finish it first.")
+        raise FetchBusyError('Another fetch is still running. Finish it first.')
     try:
         yield
     finally:
@@ -95,22 +95,16 @@ def _only_fetch() -> Generator[None]:
 
 def _read_page(url: str) -> list[str]:
     """Return the text of a unit page's stats block."""
-    failure = (
-        "Could not read the stats from the MUL. Wait a minute and try again, "
-        "or paste or type them in."
-    )
+    failure = 'Could not read the stats from the MUL. Wait a minute and try again, or paste or type them in.'
     with _edge_page(url, failure) as page:
-        heading = page.locator("h3", has_text="Alpha Strike Stats").first
+        heading = page.locator('h3', has_text='Alpha Strike Stats').first
         heading.wait_for(timeout=_TIMEOUT_MS)
         return heading.evaluate(_READ_TOKENS)
 
 
 def _read_unit_list() -> str:
     """Return the MUL's unit data as one JSON document."""
-    failure = (
-        "Could not download the unit list from the MUL. Wait a minute and try again, "
-        "or import a data file."
-    )
+    failure = 'Could not download the unit list from the MUL. Wait a minute and try again, or import a data file.'
     with _edge_page(mul_service.MUL_SITE_URL, failure) as page:
         return page.evaluate(_READ_UNIT_LIST)
 
@@ -121,7 +115,7 @@ def fetch_card_stats(unit_id: str) -> mul_card_service.SavedCard:
     mul_service.get_unit_snapshot(unit_id)  # Only open pages for units we know.
     url = mul_service.unit_page_url(unit_id)
     if not url:
-        raise ValueError("This unit has no MUL page. Enter its stats by hand.")
+        raise ValueError('This unit has no MUL page. Enter its stats by hand.')
     with _only_fetch():
         tokens = _read_page(url)
     return mul_card_service.save_tokens(unit_id, tokens)

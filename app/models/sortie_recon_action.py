@@ -20,16 +20,14 @@ class SortieReconAction(Base):
     settlement includes the total of all its actions in that Sortie's expenses.
     """
 
-    __tablename__ = "sortie_recon_actions"
+    __tablename__ = 'sortie_recon_actions'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    sortie_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("sorties.id", ondelete="CASCADE"), nullable=False
-    )
+    sortie_id: Mapped[int] = mapped_column(Integer, ForeignKey('sorties.id', ondelete='CASCADE'), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
     campaign_unit_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("campaign_units.id", ondelete="SET NULL"), nullable=True
+        Integer, ForeignKey('campaign_units.id', ondelete='SET NULL'), nullable=True
     )
     # Snapshot so history still names the unit after it is sold, retired or destroyed.
     unit_label: Mapped[str | None] = mapped_column(String(256), nullable=True)
@@ -37,5 +35,5 @@ class SortieReconAction(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC))
 
-    sortie: Mapped[Sortie] = relationship("Sortie")
-    campaign_unit: Mapped[CampaignUnit | None] = relationship("CampaignUnit")
+    sortie: Mapped[Sortie] = relationship('Sortie')
+    campaign_unit: Mapped[CampaignUnit | None] = relationship('CampaignUnit')

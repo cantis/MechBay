@@ -19,12 +19,12 @@ def main(path: str) -> None:
 
     init_db(app)
     result = import_bundle(Path(path).read_bytes())
-    print(f"Imported {result.units} units")
+    print(f'Imported {result.units} units')
     if result.unknown_factions:
         print(f"Factions not in the app's list: {', '.join(result.unknown_factions)}")
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     if len(sys.argv) != 2:
-        sys.exit("usage: python -m app.import_mul path/to/mul-data.json")
+        sys.exit('usage: python -m app.import_mul path/to/mul-data.json')
     main(sys.argv[1])

@@ -31,10 +31,7 @@ def get_next_unique_id(series: str) -> int:
     with session_scope() as session:
         # Get all existing unique_ids for this series, sorted
         existing_ids = (
-            session.query(Miniature.unique_id)
-            .filter(Miniature.series == series)
-            .order_by(Miniature.unique_id)
-            .all()
+            session.query(Miniature.unique_id).filter(Miniature.series == series).order_by(Miniature.unique_id).all()
         )
 
         # Extract integers from query result tuples
@@ -75,16 +72,16 @@ def get_all_miniatures(
         stmt = select(Miniature)
 
         # Series filter
-        if series_filter and series_filter != "All":
+        if series_filter and series_filter != 'All':
             stmt = stmt.where(Miniature.series == series_filter)
 
         # Faction filter
-        if faction_filter and faction_filter != "All":
+        if faction_filter and faction_filter != 'All':
             stmt = stmt.where(Miniature.faction == faction_filter)
 
         # Search query (case-insensitive)
         if search_query:
-            like = f"%{search_query}%"
+            like = f'%{search_query}%'
             conditions = [
                 Miniature.prefix.ilike(like),
                 Miniature.chassis.ilike(like),
@@ -99,20 +96,20 @@ def get_all_miniatures(
 
         # Sorting logic
         valid_sort_columns = {
-            "series": Miniature.series,
-            "unique_id": Miniature.unique_id,
-            "prefix": Miniature.prefix,
-            "chassis": Miniature.chassis,
-            "type": Miniature.type,
-            "faction": Miniature.faction,
-            "status": Miniature.status,
-            "tray_id": Miniature.tray_id,
+            'series': Miniature.series,
+            'unique_id': Miniature.unique_id,
+            'prefix': Miniature.prefix,
+            'chassis': Miniature.chassis,
+            'type': Miniature.type,
+            'faction': Miniature.faction,
+            'status': Miniature.status,
+            'tray_id': Miniature.tray_id,
         }
         if sort in valid_sort_columns:
             col = valid_sort_columns[sort]
-            if direction == "desc":
+            if direction == 'desc':
                 stmt = stmt.order_by(col.desc())
-            elif direction == "asc":
+            elif direction == 'asc':
                 stmt = stmt.order_by(col.asc())
         else:
             # Default sort: series ASC, then unique_id ASC
@@ -143,7 +140,7 @@ def get_distinct_factions() -> list[str]:
             select(Miniature.faction)
             .distinct()
             .where(Miniature.faction.isnot(None))
-            .where(Miniature.faction != "")
+            .where(Miniature.faction != '')
             .order_by(Miniature.faction)
         )
         result = session.execute(stmt).scalars().all()
@@ -153,16 +150,16 @@ def get_distinct_factions() -> list[str]:
 def add_miniature(data: dict) -> Miniature:
     with session_scope() as session:
         # Ensure series defaults to "A" if not provided
-        if "series" not in data or not data["series"]:
-            data["series"] = "A"
+        if 'series' not in data or not data['series']:
+            data['series'] = 'A'
         mini = Miniature(**data)
         session.add(mini)
         session.flush()  # populate PK
         logger.info(
-            "miniature_created",
+            'miniature_created',
             miniature_id=mini.id,
-            series=data.get("series"),
-            chassis=data.get("chassis"),
+            series=data.get('series'),
+            chassis=data.get('chassis'),
         )
         session.expunge(mini)
         document_service.mark_inventory_dirty()
@@ -170,15 +167,15 @@ def add_miniature(data: dict) -> Miniature:
 
 
 ALLOWED_UPDATE_FIELDS = {
-    "series",
-    "unique_id",
-    "prefix",
-    "chassis",
-    "type",
-    "faction",
-    "status",
-    "tray_id",
-    "notes",
+    'series',
+    'unique_id',
+    'prefix',
+    'chassis',
+    'type',
+    'faction',
+    'status',
+    'tray_id',
+    'notes',
 }
 
 
@@ -196,7 +193,7 @@ def update_miniature(id: int, data: dict) -> Miniature | None:  # noqa: A002
         return mini
 
 
-BULK_ALLOWED_FIELDS = {"status", "faction"}
+BULK_ALLOWED_FIELDS = {'status', 'faction'}
 
 
 def bulk_update_miniatures(ids: list[int], field: str, value: str) -> int:
@@ -208,7 +205,7 @@ def bulk_update_miniatures(ids: list[int], field: str, value: str) -> int:
         int: Number of records updated.
     """
     if field not in BULK_ALLOWED_FIELDS:
-        logger.warning("bulk_update_rejected", field=field)
+        logger.warning('bulk_update_rejected', field=field)
         raise ValueError(f"Bulk update not permitted for field '{field}'")
     if not ids:
         return 0
@@ -216,7 +213,7 @@ def bulk_update_miniatures(ids: list[int], field: str, value: str) -> int:
         updated = (
             session.query(Miniature)
             .filter(Miniature.id.in_(ids))
-            .update({field: value or None}, synchronize_session="fetch")
+            .update({field: value or None}, synchronize_session='fetch')
         )
         if updated:
             document_service.mark_inventory_dirty()
@@ -241,7 +238,7 @@ def delete_miniature(id: int) -> bool:  # noqa: A002
         if not mini:
             return False
         session.delete(mini)
-        logger.info("miniature_deleted", miniature_id=id)
+        logger.info('miniature_deleted', miniature_id=id)
         document_service.mark_inventory_dirty()
         return True
 
@@ -252,4 +249,4 @@ def _upgrade_miniature_schema(data: list | dict) -> list:
         # v0: bare array (no schema_version)
         return data
     # v1+: object with schema_version + miniatures key
-    return data.get("miniatures", [])
+    return data.get('miniatures', [])
