@@ -587,7 +587,7 @@ def reconfigure_omni_unit(
 
 
 def reconfigure_omni_from_search(
-    campaign_unit_id: int, mul_unit_id: int, *, cost: int = 0
+    campaign_unit_id: int, mul_unit_id: str, *, cost: int = 0
 ) -> CampaignUnit:
     with session_scope() as session:
         unit = session.get(CampaignUnit, campaign_unit_id)
@@ -596,7 +596,7 @@ def reconfigure_omni_from_search(
         campaign = session.get(Campaign, unit.campaign_id)
         if not campaign or campaign.mul_faction_id is None or campaign.mul_era_id is None:
             raise ValueError("Set MUL faction and era on the campaign to change Omni loadouts")
-        chassis = unit.chassis
+        chassis = unit.class_name or unit.chassis
         type_id = unit.unit_type_id
         faction_id = campaign.mul_faction_id
         era_id = campaign.mul_era_id

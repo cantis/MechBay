@@ -1,37 +1,41 @@
-"""Master Unit List (MUL) client with local caching.
+"""Local Master Unit List (MUL) lookups.
 
-Uses the community-documented QuickList JSON endpoint. Responses are cached in
-the database so variant lookups work offline after the first fetch.
+The MUL has no API and blocks scripted requests, so units are searched in the tables filled
+by ``mul_import_service`` and Alpha Strike card stats come from ``mul_card_service``.
+Unit dicts keep the field names of the retired QuickList API because assigned units store
+them as snapshots.
 """
 
 from __future__ import annotations
 
-import hashlib
+import html
 import json
 import re
-import urllib.error
-import urllib.parse
-import urllib.request
+import unicodedata
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import structlog
+from sqlalchemy import select
 
 from ..extensions import session_scope
-from ..models.mul_cache import MulCache
+from ..models.mul_card_stats import MulCardStats
+from ..models.mul_unit_record import MulUnitRecord
 
 logger = structlog.get_logger()
 
-MUL_QUICKLIST_URL = "https://masterunitlist.azurewebsites.net/Unit/QuickList"
-CACHE_TTL_DAYS = 7
+MUL_SITE_URL = "https://masterunitlist.battletech.com"
+NO_DATA_MESSAGE = "No Master Unit List data yet. Import it on the MUL Data page."
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+# Types the MUL lists separately that one MechBay miniature type can stand for.
+_TYPE_GROUPS: dict[int, tuple[int, ...]] = {4: (4, 3), 5: (5, 10), 6: (6, 2)}
 
 
 @dataclass(frozen=True)
 class MulUnit:
-    id: int
+    id: str
     name: str
     class_name: str
     variant: str
@@ -75,30 +79,52 @@ def get_era_by_id(era_id: int) -> dict | None:
     return next((e for e in get_eras() if e["id"] == era_id), None)
 
 
+def normalize_text(value: str | None) -> str:
+    """Lower-case, accent-free text with plain dashes and quotes, for matching names."""
+    decomposed = unicodedata.normalize("NFKD", html.unescape(value or ""))
+    plain = "".join(c for c in decomposed if not unicodedata.combining(c))
+    plain = plain.translate(str.maketrans({"–": "-", "—": "-", "’": "'", "“": '"', "”": '"'}))
+    return " ".join(plain.casefold().split())
+
+
+def _canonical_list_name(name: str) -> str:
+    """Translate a faction or era name from the old MUL into the new MUL's spelling."""
+    key = normalize_text(name)
+    if key == "early succession wars":
+        return "early succession war"
+    match = re.fullmatch(r"free worlds league \((.+)\)", key)
+    return f"{match.group(1)} (fwl)" if match else key
+
+
+def find_by_name(entries: list[dict], name: str | None) -> dict | None:
+    """Find a faction or era by its old or new name."""
+    if not name:
+        return None
+    wanted = _canonical_list_name(name)
+    return next((e for e in entries if normalize_text(e["name"]) == wanted), None)
+
+
 def map_miniature_type_to_mul(miniature_type: str | None) -> int | None:
     if not miniature_type:
         return None
-    mapping = _load_json("mul_unit_types.json")
-    entry = mapping.get(miniature_type.strip())
-    if entry:
-        return entry["id"]
-    normalized = miniature_type.strip().lower()
-    for key, value in mapping.items():
-        if key.lower() == normalized:
-            return value["id"]
-    return None
+    wanted = miniature_type.strip().lower()
+    mapping: dict = _load_json("mul_unit_types.json")  # type: ignore[assignment]
+    return next((v["id"] for k, v in mapping.items() if k.lower() == wanted), None)
 
 
-def _build_cache_key(params: dict[str, str | int]) -> str:
-    ordered = "&".join(f"{k}={params[k]}" for k in sorted(params))
-    return hashlib.sha256(ordered.encode()).hexdigest()
+def parse_unit_id(value: Any) -> str:
+    """Validate a unit id arriving from a request."""
+    text = str(value or "").strip()
+    if not re.fullmatch(r"[0-9A-Za-z]{1,16}", text):
+        raise ValueError("Select a unit from the search results")
+    return text
 
 
 def parse_mul_unit(raw: dict[str, Any]) -> MulUnit:
     unit_type = raw.get("Type") or {}
     role = raw.get("Role") or {}
     return MulUnit(
-        id=raw["Id"],
+        id=str(raw["Id"]),
         name=raw.get("Name", ""),
         class_name=raw.get("Class", ""),
         variant=raw.get("Variant", ""),
@@ -110,8 +136,29 @@ def parse_mul_unit(raw: dict[str, Any]) -> MulUnit:
     )
 
 
+def parse_move(value: str | None) -> list[tuple[int, str]]:
+    """Read a card move such as ``14"/10"j`` into (inches, motive code) pairs.
+
+    Quote marks are optional and may be mistyped. Returns nothing if any part is unreadable.
+    """
+    parts = []
+    for part in str(value or "").split("/"):
+        match = re.fullmatch(r"\s*(\d{1,3})[\s\"'”″’]*([a-z]?)\s*", part, re.IGNORECASE)
+        if not match:
+            return []
+        parts.append((int(match.group(1)), match.group(2).lower()))
+    return parts
+
+
+def format_move(parts: list[tuple[int, str]]) -> str:
+    """Write move parts the way cards print them. Aerospace thrust has no inch mark."""
+    return "/".join(
+        f"{inches}{code}" if code in ("a", "p") else f'{inches}"{code}' for inches, code in parts
+    )
+
+
 def tmm_from_move(bf_move: str | None) -> int | None:
-    """Derive Alpha Strike TMM from BFMove when MUL leaves BFTMM at 0."""
+    """Derive Alpha Strike TMM from BFMove when no TMM is recorded."""
     if not bf_move:
         return None
     match = re.search(r"(\d+)\s*\"", str(bf_move))
@@ -129,16 +176,22 @@ def tmm_from_move(bf_move: str | None) -> int | None:
     return 4
 
 
-def _resolve_bf_tmm(raw: dict[str, Any]) -> int:
-    """Return card TMM, deriving from movement when MUL omits it."""
+def _resolve_bf_tmm(raw: dict[str, Any]) -> int | None:
+    """Return card TMM, deriving from movement when it is missing."""
     mul_tmm = raw.get("BFTMM")
     if mul_tmm not in (None, False, "", 0):
         return int(mul_tmm)
-    return tmm_from_move(raw.get("BFMove")) or 0
+    return tmm_from_move(raw.get("BFMove"))
+
+
+def unit_page_url(unit_id: Any) -> str | None:
+    """Link to a unit's MUL page. Numeric ids come from the retired site and have none."""
+    text = str(unit_id or "")
+    return None if not text or text.isdigit() else f"{MUL_SITE_URL}/u/{text}"
 
 
 def card_from_raw(raw: dict[str, Any]) -> dict[str, Any]:
-    """Extract Alpha Strike card stats from a MUL QuickList unit payload."""
+    """Extract Alpha Strike card stats from a unit snapshot."""
     return {
         "image_url": raw.get("ImageUrl"),
         "rules": raw.get("Rules"),
@@ -161,7 +214,8 @@ def card_from_raw(raw: dict[str, Any]) -> dict[str, Any]:
         "damage_extreme_min": raw.get("BFDamageExtemeMin"),
         "bf_overheat": raw.get("BFOverheat"),
         "bf_abilities": raw.get("BFAbilities"),
-        "mul_url": f"https://masterunitlist.info/Unit/Details/{raw['Id']}",
+        "has_stats": not raw.get("NeedsCardStats"),
+        "mul_url": unit_page_url(raw.get("Id")),
     }
 
 
@@ -175,51 +229,62 @@ def unit_picker_dict(raw: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def _get_cached_response(cache_key: str) -> dict | None:
+def has_data() -> bool:
     with session_scope() as session:
-        row = session.get(MulCache, cache_key)
-        if not row:
-            return None
-        age = datetime.now(UTC) - row.fetched_at.replace(tzinfo=UTC)
-        if age > timedelta(days=CACHE_TTL_DAYS):
-            return None
-        return json.loads(row.response_json)
+        return session.execute(select(MulUnitRecord.id).limit(1)).first() is not None
 
 
-def _store_cached_response(cache_key: str, payload: dict) -> None:
+def _snapshot(record: MulUnitRecord, stats_json: str | None) -> dict[str, Any]:
+    raw: dict[str, Any] = {
+        "Id": record.id,
+        "Name": f"{record.chassis} {record.model}".strip(),
+        "Class": record.chassis,
+        "Variant": record.model,
+        "Tonnage": record.tonnage,
+        "BattleValue": record.battle_value,
+        "BFPointValue": record.point_value,
+        "DateIntroduced": str(record.intro_year or ""),
+        "Technology": {"Name": record.technology},
+        "Type": {"Id": record.type_id, "Name": record.type_name},
+        "Role": {"Name": record.role},
+        "BFAbilities": record.abilities,
+    }
+    if stats_json:
+        raw.update(json.loads(stats_json))
+    else:
+        raw["NeedsCardStats"] = True
+    return raw
+
+
+def _available(record: MulUnitRecord, faction_id: int, era_id: int) -> bool:
+    return faction_id in json.loads(record.availability_json).get(str(era_id), [])
+
+
+def _check_filters(faction_id: int, era_id: int) -> None:
+    if not has_data():
+        raise RuntimeError(NO_DATA_MESSAGE)
+    if not get_faction_by_id(faction_id) or not get_era_by_id(era_id):
+        raise ValueError("The saved faction or era is not in the new MUL. Choose it again.")
+
+
+def _matching_snapshots(
+    name: str, faction_id: int, era_id: int, unit_type_id: int | None
+) -> list[dict[str, Any]]:
+    _check_filters(faction_id, era_id)
+    stmt = (
+        select(MulUnitRecord, MulCardStats.stats_json)
+        .outerjoin(MulCardStats, MulCardStats.unit_id == MulUnitRecord.id)
+        .where(MulUnitRecord.search_name.contains(normalize_text(name), autoescape=True))
+    )
+    if unit_type_id is not None:
+        types = _TYPE_GROUPS.get(unit_type_id, (unit_type_id,))
+        stmt = stmt.where(MulUnitRecord.type_id.in_(types))
     with session_scope() as session:
-        row = session.get(MulCache, cache_key)
-        if row:
-            row.response_json = json.dumps(payload)
-            row.fetched_at = datetime.now(UTC)
-        else:
-            session.add(
-                MulCache(
-                    cache_key=cache_key,
-                    response_json=json.dumps(payload),
-                    fetched_at=datetime.now(UTC),
-                )
-            )
-
-
-def _fetch_quicklist(params: dict[str, str | int]) -> dict:
-    cache_key = _build_cache_key(params)
-    cached = _get_cached_response(cache_key)
-    if cached is not None:
-        logger.debug("mul_cache_hit", cache_key=cache_key[:12])
-        return cached
-
-    query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
-    url = f"{MUL_QUICKLIST_URL}?{query}"
-    try:
-        with urllib.request.urlopen(url, timeout=15) as resp:  # noqa: S310
-            payload = json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        logger.warning("mul_fetch_failed", url=url, error=str(exc))
-        raise RuntimeError("Master Unit List is unavailable") from exc
-
-    _store_cached_response(cache_key, payload)
-    return payload
+        return [
+            _snapshot(record, stats)
+            for record, stats in session.execute(stmt).all()
+            if _available(record, faction_id, era_id)
+        ]
 
 
 def search_variants(
@@ -229,17 +294,11 @@ def search_variants(
     era_id: int,
     unit_type_id: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Search MUL for variants matching chassis name, faction, and era."""
-    params: dict[str, str | int] = {
-        "Name": name.strip(),
-        "Factions": faction_id,
-        "AvailableEras": era_id,
-    }
-    if unit_type_id is not None:
-        params["Types"] = unit_type_id
-
-    payload = _fetch_quicklist(params)
-    units = [unit_picker_dict(u) for u in payload.get("Units", [])]
+    """Search for variants matching chassis name, faction, and era."""
+    units = [
+        unit_picker_dict(raw)
+        for raw in _matching_snapshots(name, faction_id, era_id, unit_type_id)
+    ]
     # Prefer entries with Alpha Strike point values
     return sorted(units, key=lambda u: (-(u["point_value"] > 0), u["variant"]))
 
@@ -250,8 +309,8 @@ def chassis_has_variants(
     faction_id: int,
     era_id: int,
     unit_type_id: int | None = None,
-) -> bool:
-    """Return True if MUL has at least one variant for chassis under faction and era."""
+) -> bool | None:
+    """Whether the chassis has a variant for faction and era; None when that is unknown."""
     if not chassis.strip():
         return False
     try:
@@ -263,9 +322,9 @@ def chassis_has_variants(
                 unit_type_id=unit_type_id,
             )
         ) > 0
-    except RuntimeError:
+    except (RuntimeError, ValueError):
         logger.warning("mul_availability_check_failed", chassis=chassis)
-        return False
+        return None
 
 
 def batch_chassis_availability(
@@ -273,8 +332,8 @@ def batch_chassis_availability(
     *,
     faction_id: int,
     era_id: int,
-) -> dict[tuple[str, int | None], bool]:
-    """Check MUL availability once per unique chassis and type combination."""
+) -> dict[tuple[str, int | None], bool | None]:
+    """Check availability once per unique chassis and type combination."""
     return {
         key: chassis_has_variants(
             key[0],
@@ -286,33 +345,26 @@ def batch_chassis_availability(
     }
 
 
-def get_unit_snapshot(mul_unit_id: int) -> dict[str, Any]:
-    """Fetch a single unit by MUL id (used when assigning a variant)."""
-    payload = _fetch_quicklist({"Name": str(mul_unit_id)})
-    for raw in payload.get("Units", []):
-        if raw.get("Id") == mul_unit_id:
-            return raw
-    raise ValueError(f"MUL unit {mul_unit_id} not found")
+def get_unit_snapshot(unit_id: str) -> dict[str, Any]:
+    """Return one unit by id, with its saved card stats if any."""
+    with session_scope() as session:
+        record = session.get(MulUnitRecord, unit_id)
+        if not record:
+            raise ValueError(f"MUL unit {unit_id} not found")
+        stats = session.get(MulCardStats, unit_id)
+        return _snapshot(record, stats.stats_json if stats else None)
 
 
 def find_unit_in_search_results(
     name: str,
-    mul_unit_id: int,
+    mul_unit_id: str,
     *,
     faction_id: int,
     era_id: int,
     unit_type_id: int | None = None,
 ) -> dict[str, Any]:
-    """Return raw MUL JSON for a unit id from a filtered search."""
-    params: dict[str, str | int] = {
-        "Name": name.strip(),
-        "Factions": faction_id,
-        "AvailableEras": era_id,
-    }
-    if unit_type_id is not None:
-        params["Types"] = unit_type_id
-    payload = _fetch_quicklist(params)
-    for raw in payload.get("Units", []):
-        if raw.get("Id") == mul_unit_id:
+    """Return the snapshot for a unit id that the filtered search would list."""
+    for raw in _matching_snapshots(name, faction_id, era_id, unit_type_id):
+        if raw["Id"] == str(mul_unit_id):
             return raw
     raise ValueError(f"Variant id {mul_unit_id} not found for {name!r}")

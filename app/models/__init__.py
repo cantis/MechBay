@@ -14,7 +14,8 @@ from .lance import Lance  # noqa: F401
 from .lance_template import LanceTemplate  # noqa: F401
 from .lance_template_miniature import LanceTemplateMiniature  # noqa: F401
 from .miniature import Miniature  # noqa: F401
-from .mul_cache import MulCache  # noqa: F401
+from .mul_card_stats import MulCardStats  # noqa: F401
+from .mul_unit_record import MulUnitRecord  # noqa: F401
 from .pilot_advancement_event import PilotAdvancementEvent  # noqa: F401
 from .pilot_injury_event import PilotInjuryEvent  # noqa: F401
 from .rearm_order import RearmOrder  # noqa: F401

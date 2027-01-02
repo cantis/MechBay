@@ -89,6 +89,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     from .blueprints.forces import bp as forces_bp
     from .blueprints.lance_templates import bp as lance_templates_bp
     from .blueprints.miniatures import bp as miniatures_bp
+    from .blueprints.mul import bp as mul_bp
 
     app.register_blueprint(miniatures_bp)
     app.register_blueprint(forces_bp)
@@ -97,6 +98,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     app.register_blueprint(alpha_strike_bp)
     app.register_blueprint(lance_templates_bp)
     app.register_blueprint(files_bp)
+    app.register_blueprint(mul_bp)
 
     from .services import document_service
 

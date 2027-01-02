@@ -27,7 +27,7 @@ class SortieUnit(Base):
     lance_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
     prefix: Mapped[str | None] = mapped_column(String(16), nullable=True)
     chassis: Mapped[str] = mapped_column(String(128), nullable=False)
-    mul_unit_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    mul_unit_id: Mapped[str | None] = mapped_column(String(16), nullable=True)
     variant: Mapped[str | None] = mapped_column(String(64), nullable=True)
     class_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
     tonnage: Mapped[int | None] = mapped_column(Integer, nullable=True)

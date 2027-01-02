@@ -40,7 +40,7 @@ SAMPLE_MUL_RAW = {
 def test_parse_bf_move_walk_and_jump():
     move, jump = parse_bf_move('10"/6"j')
     assert jump == 6
-    assert move == [{"move": 10, "currentMove": 10, "type": "Walk"}]
+    assert [(m["move"], m["type"]) for m in move] == [(10, ""), (6, "j")]
 
 
 def test_parse_bf_move_walk_only():
@@ -81,7 +81,7 @@ def _assign_all_in_lance(force_id: int):
     alpha_strike_service.enable_alpha_strike(
         force_id,
         mul_faction_id=29,
-        mul_era_id=14,
+        mul_era_id=5,
         point_budget=400,
     )
     force = force_service.get_force_by_id(force_id)
@@ -114,7 +114,7 @@ def test_export_jeff_lance_blocks_unassigned(mock_find, client, minimal_force):
     alpha_strike_service.enable_alpha_strike(
         minimal_force,
         mul_faction_id=29,
-        mul_era_id=14,
+        mul_era_id=5,
         point_budget=400,
     )
     alpha_strike_service.assign_variant(
@@ -179,10 +179,41 @@ def test_export_jeff_route_blocks_unassigned(mock_find, client, minimal_force):
     alpha_strike_service.enable_alpha_strike(
         minimal_force,
         mul_faction_id=29,
-        mul_era_id=14,
+        mul_era_id=5,
         point_budget=400,
     )
 
     resp = client.get(f"/forces/{minimal_force}/export/jeff", follow_redirects=True)
     assert resp.status_code == 200
     assert "Assign Alpha Strike variants" in resp.get_data(as_text=True)
+
+
+@pytest.mark.parametrize(
+    ("typed", "expected", "jump"),
+    [
+        ('8"', [(8, "")], 0),
+        ('10"j', [(10, "j")], 10),
+        ("10'J", [(10, "j")], 10),
+        ("14/10J", [(14, ""), (10, "j")], 10),
+        ('14"/10"j', [(14, ""), (10, "j")], 10),
+        ("6a", [(6, "a")], 0),
+        ("fast", [], 0),
+    ],
+)
+def test_parse_bf_move_formats(typed, expected, jump):
+    move, jump_move = parse_bf_move(typed)
+
+    assert [(m["move"], m["type"]) for m in move] == expected
+    assert jump_move == jump
+
+
+@pytest.mark.parametrize(
+    ("type_name", "code"),
+    [("BattleMech", "BM"), ("Combat Vehicle", "CV"), ("OmniVehicle", "CV")],
+)
+def test_jeff_member_uses_jeff_type_codes(type_name, code):
+    raw = {**SAMPLE_MUL_RAW, "BFType": None, "Type": {"Id": 1, "Name": type_name}}
+
+    member = build_jeff_member(assignment_raw=raw, lance_name="A", miniature_label="B")
+
+    assert member["type"] == code

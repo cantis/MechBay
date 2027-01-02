@@ -75,7 +75,7 @@ def test_aces_full_sortie_and_purchase_flow_via_routes(client, minimal_force):
             AlphaStrikeForce(
                 force_id=minimal_force,
                 mul_faction_id=29,
-                mul_era_id=14,
+                mul_era_id=5,
                 faction_name="Clan Wolf",
                 era_name="ilClan",
             )

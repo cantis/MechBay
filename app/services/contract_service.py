@@ -1250,7 +1250,7 @@ def search_omni_variants(campaign_id: int, campaign_unit_id: int) -> list[dict[s
         unit = session.get(CampaignUnit, campaign_unit_id)
         if not unit or unit.campaign_id != campaign_id:
             raise ValueError("Unit not found")
-        chassis = unit.chassis
+        chassis = unit.class_name or unit.chassis
         type_id = unit.unit_type_id or mul_service.map_miniature_type_to_mul(unit.type)
     return mul_service.search_variants(
         chassis,
@@ -1262,7 +1262,7 @@ def search_omni_variants(campaign_id: int, campaign_unit_id: int) -> list[dict[s
 
 def apply_omni_from_search(
     sortie_unit_id: int,  # noqa: ARG001
-    mul_unit_id: int,  # noqa: ARG001
+    mul_unit_id: str,  # noqa: ARG001
     *,
     cost: int = 0,  # noqa: ARG001
 ) -> SortieUnit:

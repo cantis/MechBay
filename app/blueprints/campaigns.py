@@ -675,12 +675,13 @@ def reconfigure_omni(unit_id: int):
         return redirect(url_for("campaigns.detail", id=owner.id))
     try:
         cost = int(request.form.get("cost") or 0)
-        mul_unit_id = int(request.form.get("mul_unit_id"))
+        mul_unit_id = mul_service.parse_unit_id(request.form.get("mul_unit_id"))
         unit = after_action_service.reconfigure_omni_from_search(unit_id, mul_unit_id, cost=cost)
         flash(f"{unit.chassis} reconfigured to {unit.variant}", "success")
         target = unit.campaign_id
-    except (TypeError, ValueError) as exc:
-        flash(str(exc) if isinstance(exc, ValueError) else "Invalid Omni configuration", "danger")
+    except (TypeError, ValueError, RuntimeError) as exc:
+        message = "Invalid Omni configuration" if isinstance(exc, TypeError) else str(exc)
+        flash(message, "danger")
         target = int(campaign_id) if campaign_id else None
     if target:
         return redirect(url_for("campaigns.detail", id=int(target)))
@@ -820,7 +821,7 @@ def mul_search(id: int):  # noqa: A002
             faction_id=campaign.mul_faction_id,
             era_id=campaign.mul_era_id,
         )
-    except ValueError as exc:
+    except (ValueError, RuntimeError) as exc:
         return jsonify({"success": False, "error": str(exc)}), 400
     return jsonify({"success": True, "data": {"results": results}})
 
@@ -830,14 +831,15 @@ def purchase_unit(id: int):  # noqa: A002
     try:
         unit = campaign_service.purchase_campaign_unit(
             id,
-            int(request.form.get("mul_unit_id")),
+            mul_service.parse_unit_id(request.form.get("mul_unit_id")),
             search_name=request.form.get("search_name") or "",
             unit_type_id=_optional_int(request.form.get("unit_type_id")),
             campaign_lance_id=_optional_int(request.form.get("campaign_lance_id")),
         )
         flash(f"Purchased {unit.display_name} for the Player Force", "success")
-    except (TypeError, ValueError) as exc:
-        flash(str(exc) if isinstance(exc, ValueError) else "Invalid purchase values", "danger")
+    except (TypeError, ValueError, RuntimeError) as exc:
+        message = "Invalid purchase values" if isinstance(exc, TypeError) else str(exc)
+        flash(message, "danger")
     return redirect(url_for("campaigns.detail", id=id))
 
 

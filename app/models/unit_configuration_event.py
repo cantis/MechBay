@@ -24,7 +24,7 @@ class UnitConfigurationEvent(Base):
     campaign_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
     previous_variant: Mapped[str | None] = mapped_column(String(64), nullable=True)
     new_variant: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    mul_unit_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    mul_unit_id: Mapped[str | None] = mapped_column(String(16), nullable=True)
     mul_snapshot_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     cost: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)

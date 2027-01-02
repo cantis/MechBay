@@ -33,6 +33,7 @@ from ..models.force_miniature import ForceMiniature
 from ..models.lance import Lance
 from ..models.miniature import Miniature
 from . import alpha_strike_service, document_service, mul_service
+from .alpha_strike_rules import BASE_SKILL
 from .lance_colors import pick_lance_header_color
 
 logger = structlog.get_logger()
@@ -527,6 +528,7 @@ def _assignment_to_export_dict(assignment: AlphaStrikeAssignment) -> dict[str, A
         "class_name": assignment.class_name,
         "tonnage": assignment.tonnage,
         "point_value": assignment.point_value,
+        "skill": assignment.skill,
         "unit_type_id": assignment.unit_type_id,
         "unit_type_name": assignment.unit_type_name,
         "display_name": assignment.display_name,
@@ -626,13 +628,16 @@ def _resolve_lance_header_color(lance_data: dict[str, Any], used_colors: set[str
 def _restore_alpha_strike_config(
     session, force_id: int, config: dict[str, Any]
 ) -> None:
+    # Files saved against the old MUL carry reassigned numbers, so trust the names.
+    faction = mul_service.find_by_name(mul_service.get_factions(), config.get("faction_name"))
+    era = mul_service.find_by_name(mul_service.get_eras(), config.get("era_name"))
     session.add(
         AlphaStrikeForce(
             force_id=force_id,
-            mul_faction_id=int(config["mul_faction_id"]),
-            mul_era_id=int(config["mul_era_id"]),
-            faction_name=config.get("faction_name") or "",
-            era_name=config.get("era_name") or "",
+            mul_faction_id=faction["id"] if faction else 0,
+            mul_era_id=era["id"] if era else 0,
+            faction_name=faction["name"] if faction else config.get("faction_name") or "",
+            era_name=era["name"] if era else config.get("era_name") or "",
             point_budget=config.get("point_budget"),
             fudge_percent=int(
                 config.get("fudge_percent", alpha_strike_service.DEFAULT_FUDGE_PERCENT)
@@ -653,12 +658,14 @@ def _restore_alpha_strike_assignment(
     session.add(
         AlphaStrikeAssignment(
             force_miniature_id=force_miniature_id,
-            mul_unit_id=int(assignment_data["mul_unit_id"]),
+            mul_unit_id=str(assignment_data["mul_unit_id"]),
             variant=assignment_data["variant"],
             class_name=assignment_data["class_name"],
             tonnage=int(assignment_data["tonnage"]),
             point_value=int(assignment_data["point_value"]),
-            unit_type_id=assignment_data.get("unit_type_id"),
+            skill=int(assignment_data.get("skill", BASE_SKILL)),
+            unit_type_id=mul_service.map_miniature_type_to_mul(assignment_data.get("unit_type_name"))
+            or assignment_data.get("unit_type_id"),
             unit_type_name=assignment_data.get("unit_type_name"),
             display_name=assignment_data["display_name"],
             mul_snapshot_json=json.dumps(snapshot),

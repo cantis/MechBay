@@ -121,7 +121,7 @@
     {% for fm in lance.miniatures %}
         {% set as_assign = as_assignments.get(fm.id) if as_assignments is defined else none %}
         {% if as_assign %}
-            {% set lance_pv.total = lance_pv.total + as_assign.point_value %}
+            {% set lance_pv.total = lance_pv.total + as_assign.adjusted_pv %}
         {% else %}
             {% set lance_pv.unconfigured = lance_pv.unconfigured + 1 %}
         {% endif %}
@@ -159,7 +159,8 @@
                 {% endif %}
                 {% if as_assign %}
                 <span class="text-muted ms-2">{{ as_assign.tonnage }}T</span>
-                <strong class="ms-2">{{ as_assign.point_value }} PV</strong>
+                <span class="text-muted ms-2">Skill {{ as_assign.skill }}</span>
+                <strong class="ms-2">{{ as_assign.adjusted_pv }} PV</strong>
                 {% elif as_config %}
                 <span class="text-muted ms-2 unconfigured">— PV</span>
                 {% endif %}

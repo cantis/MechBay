@@ -272,3 +272,40 @@ logger.info("event_name", key=value, ...)
 - Development (DEBUG=True): colourized console output
 - Production: JSON lines to stdout (compatible with Docker log drivers)
 - Test mode: WARNING level and above only
+
+## Master Unit List data
+
+The Master Unit List (masterunitlist.battletech.com) has no API, and its bot check rejects
+requests from the app. MechBay therefore never calls it.
+
+- **Units** come from `mul-data.json`, imported on the MUL Data page or with
+  `uv run python -m app.import_mul path\to\mul-data.json`, into `mul_units`.
+- **Card stats** are copied from a unit's page by the bookmarklet, pasted into the app, and
+  kept in `mul_card_stats`, so each variant is fetched once. Re-importing keeps them. They can also be typed or corrected
+  by hand (`/mul/card-stats/<unit_id>` or the variant picker); a correction updates the units
+  that hold the previously saved values.
+- **Snapshots** on assigned units keep the retired QuickList field names (`BFSize`,
+  `BFMove`, …). Those without card stats carry `NeedsCardStats` and are completed when
+  the stats are saved.
+- **Ids**: unit ids are text. Faction, era and type ids are recalculated from their saved
+  names at startup (`app/mul_migration.py`), after backing up a database that needs rebuilding.
+
+`mul-data.json` is made by running this in the browser console on the MUL site:
+
+```js
+(async () => {
+  const get = async p => {
+    const r = await fetch('/data/' + p);
+    if (!r.ok) return { error: r.status };
+    const text = await r.text();
+    try { return JSON.parse(text); } catch { return text; }
+  };
+  const manifest = await get('manifest.json');
+  const out = { manifest };
+  for (const [key, file] of Object.entries(manifest.files)) out[key] = await get(file);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
+  a.download = 'mul-data.json';
+  a.click();
+})();
+```

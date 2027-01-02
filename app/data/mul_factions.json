@@ -1,10 +1,10 @@
 [
   {
-    "id": 102,
+    "id": 81,
     "name": "Alyina Mercantile League"
   },
   {
-    "id": 78,
+    "id": 61,
     "name": "Calderon Protectorate"
   },
   {
@@ -49,7 +49,7 @@
   },
   {
     "id": 13,
-    "name": "Clan Hell&#39;s Horses"
+    "name": "Clan Hell's Horses"
   },
   {
     "id": 14,
@@ -68,11 +68,11 @@
     "name": "Clan Nova Cat"
   },
   {
-    "id": 100,
+    "id": 79,
     "name": "Clan Protectorate"
   },
   {
-    "id": 82,
+    "id": 63,
     "name": "Clan Sea Fox"
   },
   {
@@ -92,7 +92,7 @@
     "name": "Clan Steel Viper"
   },
   {
-    "id": 80,
+    "id": 62,
     "name": "Clan Stone Lion"
   },
   {
@@ -120,15 +120,15 @@
     "name": "Draconis Combine"
   },
   {
-    "id": 92,
-    "name": "Escorpi&#243;n Imperio"
+    "id": 53,
+    "name": "Duchy of Andurien (FWL)"
   },
   {
-    "id": 3,
-    "name": "Extinct"
+    "id": 58,
+    "name": "Duchy of Tamarind-Abbey (FWL)"
   },
   {
-    "id": 84,
+    "id": 65,
     "name": "Federated Commonwealth"
   },
   {
@@ -136,7 +136,7 @@
     "name": "Federated Suns"
   },
   {
-    "id": 77,
+    "id": 60,
     "name": "Filtvelt Coalition"
   },
   {
@@ -148,48 +148,16 @@
     "name": "Free Worlds League"
   },
   {
-    "id": 59,
-    "name": "Free Worlds League (Duchy of Andurien)"
-  },
-  {
     "id": 75,
-    "name": "Free Worlds League (Duchy of Tamarind-Abbey)"
-  },
-  {
-    "id": 74,
-    "name": "Free Worlds League (Marik-Stewart Commonwealth)"
-  },
-  {
-    "id": 89,
-    "name": "Free Worlds League (Non-Aligned Worlds)"
-  },
-  {
-    "id": 67,
-    "name": "Free Worlds League (Oriente Protectorate)"
-  },
-  {
-    "id": 72,
-    "name": "Free Worlds League (Regulan Fiefs)"
-  },
-  {
-    "id": 76,
-    "name": "Free Worlds League (Rim Commonality)"
-  },
-  {
-    "id": 95,
     "name": "Fronc Reaches"
   },
   {
-    "id": 85,
-    "name": "HW Clan General"
+    "id": 76,
+    "name": "ilClan Wolf"
   },
   {
-    "id": 55,
-    "name": "Inner Sphere General"
-  },
-  {
-    "id": 56,
-    "name": "IS Clan General"
+    "id": 190,
+    "name": "Jade Falcon Remnant"
   },
   {
     "id": 31,
@@ -200,7 +168,7 @@
     "name": "Lyran Alliance"
   },
   {
-    "id": 60,
+    "id": 54,
     "name": "Lyran Commonwealth"
   },
   {
@@ -212,119 +180,107 @@
     "name": "Marian Hegemony"
   },
   {
+    "id": 57,
+    "name": "Marik-Stewart Commonwealth (FWL)"
+  },
+  {
     "id": 34,
     "name": "Mercenary"
+  },
+  {
+    "id": 70,
+    "name": "Non-Aligned Worlds (FWL)"
+  },
+  {
+    "id": 55,
+    "name": "Oriente Protectorate (FWL)"
   },
   {
     "id": 36,
     "name": "Outworlds Alliance"
   },
   {
-    "id": 57,
-    "name": "Periphery General"
-  },
-  {
-    "id": 38,
+    "id": 37,
     "name": "Pirates"
   },
   {
-    "id": 40,
+    "id": 39,
     "name": "Rasalhague Dominion"
   },
   {
-    "id": 39,
+    "id": 38,
     "name": "Raven Alliance"
   },
   {
-    "id": 41,
+    "id": 56,
+    "name": "Regulan Fiefs (FWL)"
+  },
+  {
+    "id": 40,
     "name": "Republic of the Sphere"
   },
   {
-    "id": 42,
-    "name": "Rim Worlds Republic - Home Guard"
+    "id": 59,
+    "name": "Rim Commonality (FWL)"
   },
   {
-    "id": 88,
-    "name": "Rim Worlds Republic - Terran Corps"
+    "id": 41,
+    "name": "Rim Worlds Republic"
   },
   {
-    "id": 91,
+    "id": 73,
     "name": "Scorpion Empire"
   },
   {
-    "id": 86,
+    "id": 67,
     "name": "Society"
   },
   {
-    "id": 44,
+    "id": 43,
     "name": "Solaris 7"
   },
   {
-    "id": 83,
+    "id": 64,
     "name": "St. Ives Compact"
   },
   {
-    "id": 97,
-    "name": "Star League (Clan Jade Falcon)"
-  },
-  {
-    "id": 98,
-    "name": "Star League (Clan Smoke Jaguar)"
-  },
-  {
-    "id": 96,
-    "name": "Star League (Clan Wolf)"
-  },
-  {
-    "id": 46,
-    "name": "Star League (Second)"
-  },
-  {
-    "id": 90,
-    "name": "Star League General"
-  },
-  {
-    "id": 94,
-    "name": "Star League in Exile"
+    "id": 44,
+    "name": "Star League (First)"
   },
   {
     "id": 45,
-    "name": "Star League Regular"
+    "name": "Star League (Second)"
   },
   {
-    "id": 43,
-    "name": "Star League Royal"
+    "id": 74,
+    "name": "Star League in Exile"
   },
   {
-    "id": 104,
+    "id": 82,
     "name": "Tamar Pact"
   },
   {
-    "id": 47,
+    "id": 46,
     "name": "Taurian Concordat"
   },
   {
-    "id": 87,
+    "id": 68,
     "name": "Terran Hegemony"
   },
   {
-    "id": 4,
-    "name": "Unique"
-  },
-  {
-    "id": 105,
+    "id": 83,
     "name": "Vesper Marches"
   },
   {
-    "id": 101,
+    "id": 80,
     "name": "Wolf Empire"
   },
   {
-    "id": 49,
-    "name": "Wolf&#39;s Dragoons"
+    "id": 48,
+    "name": "Wolf's Dragoons"
   },
   {
-    "id": 48,
+    "id": 47,
     "name": "Word of Blake"
   }
 ]

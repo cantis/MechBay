@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Card stats: {{ unit.Name }}</h2>
+<p class="text-muted">Copy the values from the Alpha Strike card. Point value comes from the unit list.
+    {% if url %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">Open on MUL</a>{% endif %}</p>
+<form method="post" class="row g-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for name, label, hint, required in [
+        ('size', 'Size', '3', true), ('move', 'Move', '8"', true), ('tmm', 'TMM', '1', false),
+        ('armor', 'Armor', '5', true), ('structure', 'Structure', '6', true),
+        ('threshold', 'Threshold', 'aerospace only', false),
+        ('short', 'Damage S', '3', true), ('medium', 'Damage M', '3 or 0*', false),
+        ('long', 'Damage L', '2', false), ('extreme', 'Damage E', '0', false),
+        ('overheat', 'Overheat', '1', false)] %}
+    <div class="col-6 col-md-2">
+        <label for="card-{{ name }}" class="form-label">{{ label }}</label>
+        <input id="card-{{ name }}" name="{{ name }}" class="form-control" placeholder="{{ hint }}"
+            value="{{ values.get(name, '') }}" {% if required %}required{% endif %}>
+    </div>
+    {% endfor %}
+    <div class="col-12">
+        <label for="card-abilities" class="form-label">Special abilities (comma separated)</label>
+        <input id="card-abilities" name="abilities" class="form-control" value="{{ values.get('abilities', '') }}">
+    </div>
+    <div class="col-12">
+        <button type="submit" class="btn btn-primary">Save stats</button>
+        <a href="{{ url_for('mul.index') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+    </div>
+</form>
+{% endblock %}

@@ -14,7 +14,9 @@ from ..models.alpha_strike_assignment import AlphaStrikeAssignment
 from ..models.alpha_strike_force import AlphaStrikeForce
 from ..models.force import Force
 from ..models.force_miniature import ForceMiniature
+from ..models.lance import Lance
 from . import document_service, mul_service
+from .alpha_strike_rules import MAX_SKILL, MIN_SKILL
 
 logger = structlog.get_logger()
 
@@ -220,7 +222,7 @@ def get_force_summary(force_id: int) -> BudgetStatus:
             assignment = assignments.get(fm.id)
             if assignment:
                 configured += 1
-                total_pv += assignment.point_value
+                total_pv += assignment.adjusted_pv
             else:
                 unconfigured += 1
 
@@ -243,7 +245,7 @@ def get_lance_pv_totals(force_id: int) -> dict[int, int]:
     totals: dict[int, int] = {}
     for lance in force.lances:
         totals[lance.id] = sum(
-            assignments[fm.id].point_value for fm in lance.miniatures if fm.id in assignments
+            assignments[fm.id].adjusted_pv for fm in lance.miniatures if fm.id in assignments
         )
     return totals
 
@@ -261,7 +263,7 @@ def _get_force_with_slots(force_id: int) -> Force | None:
 def assign_variant(
     force_id: int,
     force_miniature_id: int,
-    mul_unit_id: int,
+    mul_unit_id: str,
     *,
     search_name: str,
     unit_type_id: int | None = None,
@@ -330,6 +332,29 @@ def assign_variant(
         session.expunge(row)
         document_service.mark_force_dirty(force_id)
         return row
+
+
+def set_skill(force_id: int, skill: int, force_miniature_id: int | None = None) -> int:
+    """Set pilot skill on one assigned slot, or on every assigned slot of the force."""
+    if not MIN_SKILL <= skill <= MAX_SKILL:
+        raise ValueError(f"Skill must be from {MIN_SKILL} to {MAX_SKILL}")
+    with session_scope() as session:
+        stmt = (
+            select(AlphaStrikeAssignment)
+            .join(ForceMiniature)
+            .join(Lance)
+            .where(Lance.force_id == force_id)
+        )
+        if force_miniature_id is not None:
+            stmt = stmt.where(ForceMiniature.id == force_miniature_id)
+        rows = session.execute(stmt).scalars().all()
+        if not rows:
+            raise ValueError("Assign a variant before setting its skill")
+        for row in rows:
+            row.skill = skill
+    document_service.mark_force_dirty(force_id)
+    logger.info("alpha_strike_skill_set", force_id=force_id, skill=skill, units=len(rows))
+    return len(rows)
 
 
 def clear_assignment(force_id: int, force_miniature_id: int) -> bool:

@@ -23,6 +23,7 @@ from sqlalchemy import select
 from ..extensions import Base, session_scope
 from ..models.campaign import Campaign
 from ..models.miniature import Miniature
+from ..mul_migration import remap_saved_ids
 
 logger = structlog.get_logger()
 
@@ -316,6 +317,9 @@ def import_campaign(data: Any, *, activate: bool = True) -> dict[str, Any]:
         session.flush()
         campaign = session.get(Campaign, new_campaign_id)
         name = campaign.name
+
+    with session_scope() as session:  # files from the old MUL carry reassigned ids
+        remap_saved_ids(session, {table.name for table in Base.metadata.sorted_tables})
 
     logger.info("campaign_imported", campaign_id=new_campaign_id, name=name, counts=counts)
     return {

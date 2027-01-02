@@ -57,7 +57,7 @@ def _enable_alpha_strike(force_id: int, point_budget: int | None) -> None:
             AlphaStrikeForce(
                 force_id=force_id,
                 mul_faction_id=29,
-                mul_era_id=14,
+                mul_era_id=5,
                 faction_name="Clan Wolf",
                 era_name="ilClan",
                 point_budget=point_budget,
@@ -128,7 +128,7 @@ def test_campaign_unit_snapshot_copies_assigned_variant(client, minimal_force):
     warhammer = next(unit for unit in campaign.units if unit.variant == "WHM-8R")
     omni = next(unit for unit in campaign.units if unit.is_omni)
     assert warhammer.is_omni is False
-    assert warhammer.mul_unit_id == 7563
+    assert warhammer.mul_unit_id == "7563"
     assert omni.variant == "Prime"
     assert omni.class_name == "Timber Wolf"
     assert by_chassis

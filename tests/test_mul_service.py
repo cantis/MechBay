@@ -1,96 +1,95 @@
 from __future__ import annotations
 
-from unittest.mock import patch
+import pytest
 
-from app.services.mul_service import (
-    card_from_raw,
-    get_eras,
-    get_factions,
-    map_miniature_type_to_mul,
-    parse_mul_unit,
-    search_variants,
-    tmm_from_move,
-)
+from app.services import mul_service
+from app.services.mul_import_service import import_bundle
+from tests.conftest import mul_bundle, mul_unit
 
 
 def test_reference_data_loads():
-    factions = get_factions()
-    eras = get_eras()
+    factions = mul_service.get_factions()
+    eras = mul_service.get_eras()
     assert any(f["name"] == "Federated Suns" for f in factions)
-    assert any(f["name"] == "Mercenary" for f in factions)
     assert any(e["name"] == "Jihad" for e in eras)
-    assert all(f["name"] for f in factions)
+
+
+@pytest.mark.parametrize(
+    ("old_name", "new_name"),
+    [
+        ("Late Succession War - Renaissance", "Late Succession War – Renaissance"),
+        ("Early Succession Wars", "Early Succession War"),
+        ("Jihad", "Jihad"),
+    ],
+)
+def test_find_by_name_accepts_old_era_names(old_name, new_name):
+    assert mul_service.find_by_name(mul_service.get_eras(), old_name)["name"] == new_name
+
+
+@pytest.mark.parametrize(
+    ("old_name", "new_name"),
+    [
+        ("Free Worlds League (Duchy of Andurien)", "Duchy of Andurien (FWL)"),
+        ("Clan Hell&#39;s Horses", "Clan Hell's Horses"),
+    ],
+)
+def test_find_by_name_accepts_old_faction_names(old_name, new_name):
+    found = mul_service.find_by_name(mul_service.get_factions(), old_name)
+    assert found["name"] == new_name
 
 
 def test_map_miniature_type_to_mul():
-    assert map_miniature_type_to_mul("Mech") == 18
-    assert map_miniature_type_to_mul("Vehicle") == 19
-    assert map_miniature_type_to_mul("Unknown Type") is None
+    assert mul_service.map_miniature_type_to_mul("Mech") == 1
+    assert mul_service.map_miniature_type_to_mul("Vehicle") == 4
+    assert mul_service.map_miniature_type_to_mul("Unknown Type") is None
 
 
-def test_parse_mul_unit():
-    raw = {
-        "Id": 1,
-        "Name": "Warhammer WHM-8R",
-        "Class": "Warhammer",
-        "Variant": "WHM-8R",
-        "Tonnage": 70,
-        "BFPointValue": 40,
-        "BFMove": '8"',
-        "BFArmor": 5,
-        "Type": {"Id": 18, "Name": "BattleMech"},
-        "Role": {"Name": "Brawler"},
-    }
-    unit = parse_mul_unit(raw)
-    assert unit.variant == "WHM-8R"
-    assert unit.point_value == 40
-    assert unit.unit_type_name == "BattleMech"
+def test_search_filters_by_name_faction_era_and_type(mul_data):
+    found = mul_service.search_variants("warham", faction_id=29, era_id=5, unit_type_id=1)
 
-    card = card_from_raw(raw)
-    assert card["bf_move"] == '8"'
-    assert card["bf_armor"] == 5
-    assert card["bf_tmm"] == 1
-    assert "Unit/Details/1" in card["mul_url"]
+    assert [u["variant"] for u in found] == ["WHM-6R", "WHM-7A"]
+    assert found[0]["id"] == "26EAC3W4PR"
+    assert found[0]["has_stats"] is False
+    assert found[0]["mul_url"] == "https://masterunitlist.battletech.com/u/26EAC3W4PR"
+    assert mul_service.search_variants("warham", faction_id=34, era_id=5) == []
+    assert mul_service.search_variants("warham", faction_id=29, era_id=13) == []
+    assert mul_service.search_variants("warham", faction_id=29, era_id=5, unit_type_id=4) == []
+
+
+def test_search_without_imported_data_says_so(app):
+    with pytest.raises(RuntimeError, match="MUL Data page"):
+        mul_service.search_variants("Warhammer", faction_id=29, era_id=5)
+
+
+def test_availability_is_unknown_without_imported_data(app):
+    assert mul_service.chassis_has_variants("Warhammer", faction_id=29, era_id=5) is None
+
+
+def test_reimport_replaces_the_unit_list(mul_data):
+    result = import_bundle(mul_bundle(mul_unit("AAAAAAAAAA", "WHM-9D")))
+
+    assert result.units == 1
+    found = mul_service.search_variants("Warhammer", faction_id=29, era_id=5)
+    assert [u["variant"] for u in found] == ["WHM-9D"]
+
+
+@pytest.mark.parametrize("content", ["not json", "{}", "[]"])
+def test_import_rejects_other_files(app, content):
+    with pytest.raises(ValueError, match="not a Master Unit List"):
+        import_bundle(content)
 
 
 def test_tmm_from_move():
-    assert tmm_from_move('4"') == 0
-    assert tmm_from_move('8"') == 1
-    assert tmm_from_move('10"/6"j') == 2
-    assert tmm_from_move('16"j') == 3
-    assert tmm_from_move('20"') == 4
-    assert tmm_from_move(None) is None
+    assert mul_service.tmm_from_move('4"') == 0
+    assert mul_service.tmm_from_move('8"') == 1
+    assert mul_service.tmm_from_move('10"/6"j') == 2
+    assert mul_service.tmm_from_move('16"j') == 3
+    assert mul_service.tmm_from_move('20"') == 4
+    assert mul_service.tmm_from_move(None) is None
 
 
-def test_card_from_raw_derives_tmm_when_mul_omits_it():
-    raw = {
-        "Id": 7495,
-        "BFMove": '16"j',
-        "BFTMM": 0,
-    }
-    card = card_from_raw(raw)
+def test_card_from_raw_derives_tmm_when_missing():
+    card = mul_service.card_from_raw({"Id": 7495, "BFMove": '16"j', "BFTMM": 0})
+
     assert card["bf_tmm"] == 3
-
-
-@patch("app.services.mul_service._fetch_quicklist")
-def test_search_variants_uses_cache_layer(mock_fetch, client):
-    mock_fetch.return_value = {
-        "Units": [
-            {
-                "Id": 99,
-                "Name": "Warhammer WHM-8R",
-                "Class": "Warhammer",
-                "Variant": "WHM-8R",
-                "Tonnage": 70,
-                "BFPointValue": 40,
-                "BFMove": '8"',
-                "Type": {"Id": 18, "Name": "BattleMech"},
-                "Role": {"Name": "Brawler"},
-            }
-        ]
-    }
-    units = search_variants("Warhammer", faction_id=29, era_id=14, unit_type_id=18)
-    assert len(units) == 1
-    assert units[0]["point_value"] == 40
-    assert units[0]["card"]["bf_move"] == '8"'
-    mock_fetch.assert_called_once()
+    assert card["mul_url"] is None  # numeric ids belong to the retired site

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import io
 import json
-import re
 import uuid as uuid_lib
 import zipfile
 from dataclasses import dataclass
@@ -26,6 +25,19 @@ _JEFF_REQUIRES_AS_MSG = (
 
 DEFAULT_PILOT_SKILL = 4
 
+# Jeff's tool applies critical hit rules by these codes.
+_JEFF_TYPES = {
+    "BattleMech": "BM",
+    "IndustrialMech": "IM",
+    "ProtoMech": "PM",
+    "Combat Vehicle": "CV",
+    "OmniVehicle": "CV",
+    "Support Vehicle": "SV",
+    "Battle Armor": "BA",
+    "Infantry": "CI",
+    "Fighter Craft": "AF",
+}
+
 
 @dataclass(frozen=True)
 class UnassignedMiniature:
@@ -42,20 +54,10 @@ class JeffExportError(ValueError):
 
 
 def parse_bf_move(bf_move: str | None) -> tuple[list[dict[str, Any]], int]:
-    """Parse MUL BFMove into Jeff move entries and jumpMove."""
-    if not bf_move:
-        return [], 0
-
-    text = str(bf_move).strip()
-    jump_match = re.search(r"(\d+)\s*\"j", text, re.IGNORECASE)
-    jump_move = int(jump_match.group(1)) if jump_match else 0
-
-    walk_match = re.match(r"^(\d+)\s*\"", text)
-    if walk_match:
-        walk = int(walk_match.group(1))
-        return [{"move": walk, "currentMove": walk, "type": "Walk"}], jump_move
-
-    return [], jump_move
+    """Parse a card move into Jeff move entries and jumpMove."""
+    parts = mul_service.parse_move(bf_move)
+    move = [{"move": inches, "currentMove": inches, "type": code} for inches, code in parts]
+    return move, next((inches for inches, code in parts if code == "j"), 0)
 
 
 def parse_abilities(bf_abilities: str | None) -> list[str]:
@@ -75,8 +77,17 @@ def build_jeff_member(
 ) -> dict[str, Any]:
     """Build one Jeff group member from a MUL snapshot and MechBay context."""
     unit = mul_service.parse_mul_unit(assignment_raw)
+    if assignment_raw.get("NeedsCardStats"):
+        raise JeffExportError(
+            f"Add card stats for {unit.name} on the MUL Data page before exporting"
+        )
     card = mul_service.card_from_raw(assignment_raw)
     move, jump_move = parse_bf_move(card.get("bf_move"))
+    # Jeff's tool cannot load a unit without a move.
+    if not move:
+        raise JeffExportError(
+            f"Correct the Move for {unit.name} on the MUL Data page before exporting"
+        )
 
     damage = {
         "short": int(card.get("damage_short") or 0),
@@ -103,13 +114,15 @@ def build_jeff_member(
         "tonnage": float(unit.tonnage),
         "role": unit.role or "",
         "threshold": int(card.get("bf_threshold") or 0),
-        "mulID": unit.id,
+        # Jeff's tool only takes numbers; current MUL ids are text.
+        "mulID": int(unit.id) if unit.id.isdigit() else 0,
         "basePoints": unit.point_value,
         "currentSkill": skill,
         "overheat": int(card.get("bf_overheat") or 0),
         "structure": int(card.get("bf_structure") or 0),
         "armor": int(card.get("bf_armor") or 0),
-        "type": card.get("bf_type") or unit.unit_type_name or "",
+        "type": card.get("bf_type")
+        or _JEFF_TYPES.get(unit.unit_type_name or "", unit.unit_type_name or ""),
         "size": int(card.get("bf_size") or 1),
         "showDetails": False,
         "currentHeat": 0,
@@ -170,6 +183,7 @@ def build_jeff_group(lance: Lance, assignments_by_fm_id: dict[int, Any]) -> dict
                 assignment_raw=raw,
                 lance_name=lance_name,
                 miniature_label=_miniature_label(mini),
+                skill=assignment.skill,
             )
         )
 
@@ -243,6 +257,8 @@ def export_jeff_force_zip(force_id: int) -> tuple[bytes, str]:
         try:
             group = build_jeff_group(lance, assignments)
         except JeffExportError as exc:
+            if not exc.unassigned:
+                raise
             all_unassigned.extend(exc.unassigned)
             continue
         lance_groups.append((_safe_filename(_lance_display_name(lance)), group))

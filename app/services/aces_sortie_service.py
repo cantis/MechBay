@@ -471,7 +471,7 @@ def list_aces_sorties(campaign_id: int) -> list[dict[str, Any]]:
 # --- Omni reconfiguration ------------------------------------------------------------------
 
 
-def reconfigure_aces_omni(sortie_unit_id: int, mul_unit_id: int) -> SortieUnit:
+def reconfigure_aces_omni(sortie_unit_id: int, mul_unit_id: str) -> SortieUnit:
     """Change an Omni unit's configuration while a Sortie is being prepared.
 
     Cost (Aces rules, never the Chaos rules): equal/lower PV -> Size x 5 SP; higher PV ->
@@ -507,7 +507,7 @@ def reconfigure_aces_omni(sortie_unit_id: int, mul_unit_id: int) -> SortieUnit:
             raise ValueError(
                 f"{unit.chassis}: Alpha Strike Size is unknown, cannot cost the change"
             )
-        chassis = unit.chassis
+        chassis = unit.class_name or unit.chassis
         type_id = unit.unit_type_id
         faction_id = campaign.mul_faction_id
         era_id = campaign.mul_era_id

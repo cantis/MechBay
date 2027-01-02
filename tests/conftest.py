@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import random
 import sys
 from pathlib import Path
@@ -101,6 +102,8 @@ def clear_seed_data(app):
     from app.models.lance_template import LanceTemplate
     from app.models.lance_template_miniature import LanceTemplateMiniature
     from app.models.miniature import Miniature
+    from app.models.mul_card_stats import MulCardStats
+    from app.models.mul_unit_record import MulUnitRecord
     from app.models.pilot_injury_event import PilotInjuryEvent
     from app.models.rearm_order import RearmOrder
     from app.models.repair_order import RepairOrder
@@ -141,6 +144,8 @@ def clear_seed_data(app):
         session.query(LanceTemplate).delete()
         # Miniature is standalone
         session.query(Miniature).delete()
+        session.query(MulUnitRecord).delete()
+        session.query(MulCardStats).delete()
 
         session.commit()
         # Expire all cached objects to force fresh reads
@@ -599,3 +604,48 @@ def finalize_aces(sortie_id: int):
             ability_sp=0,
         )
     return svc.finalize_aces_sortie(sortie_id)
+
+
+def mul_bundle(*units: dict) -> str:
+    """A minimal Master Unit List data file. Units are available to faction 29 in era 5."""
+    return json.dumps(
+        {
+            "unit_types": [{"id": 1, "name": "BattleMech"}, {"id": 4, "name": "Combat Vehicle"}],
+            "roles": [{"id": 3, "name": "Brawler"}],
+            "technologies": [{"id": 1, "name": "Inner Sphere"}],
+            "abilities": [{"id": 1, "code": "OMNI"}, {"id": 2, "code": "ENE"}],
+            "factions": [{"id": 29, "name": "Federated Suns"}],
+            "availability": {"d": [[29]], "u": {unit["id"]: [[5, 0]] for unit in units}},
+            "units": list(units),
+        }
+    )
+
+
+def mul_unit(unit_id: str, model: str, **overrides) -> dict:
+    return {
+        "id": unit_id,
+        "n": "Warhammer",
+        "m": model,
+        "t": 1,
+        "r": 3,
+        "te": 1,
+        "ton": 70,
+        "pv": 32,
+        "bv": 1299,
+        "iy": 2515,
+        "ab": [],
+        **overrides,
+    }
+
+
+@pytest.fixture()
+def mul_data(app):
+    """Import a small unit list."""
+    from app.services.mul_import_service import import_bundle
+
+    import_bundle(
+        mul_bundle(
+            mul_unit("26EAC3W4PR", "WHM-6R"),
+            mul_unit("Q18VJ9QE1H", "WHM-7A", pv=34, ab=[2]),
+        )
+    )

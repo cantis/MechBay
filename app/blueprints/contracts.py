@@ -15,6 +15,7 @@ from ..services import (
     campaign_service,
     contract_service,
     jeff_export_service,
+    mul_service,
 )
 from ..services.after_action_service import DAMAGE_OUTCOMES
 from ..services.contract_service import CONTRACT_STATUSES, SORTIE_OUTCOMES, SORTIE_STATUSES
@@ -470,13 +471,13 @@ def configure_omni(unit_id: int):
     sortie_id = data.get("sortie_id")
     try:
         cost = int(data.get("cost") or 0)
-        mul_unit_id = int(data.get("mul_unit_id"))
+        mul_unit_id = mul_service.parse_unit_id(data.get("mul_unit_id"))
         contract_service.apply_omni_from_search(unit_id, mul_unit_id, cost=cost)
         flash("Omni configuration updated", "success")
         if is_json:
             return jsonify({"success": True}), 200
-    except (TypeError, ValueError) as exc:
-        message = str(exc) if isinstance(exc, ValueError) else "Invalid configuration"
+    except (TypeError, ValueError, RuntimeError) as exc:
+        message = "Invalid configuration" if isinstance(exc, TypeError) else str(exc)
         flash(message, "danger")
         if is_json:
             return jsonify({"success": False, "error": message}), 400
@@ -490,7 +491,7 @@ def omni_variants(campaign_id: int, unit_id: int):
     try:
         units = contract_service.search_omni_variants(campaign_id, unit_id)
         return jsonify({"success": True, "data": units}), 200
-    except ValueError as exc:
+    except (ValueError, RuntimeError) as exc:
         return jsonify({"success": False, "error": str(exc)}), 400
 
 

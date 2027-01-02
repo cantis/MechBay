@@ -1492,7 +1492,7 @@ def sell_campaign_unit(campaign_id: int, campaign_unit_id: int) -> CampaignUnit:
 
 def purchase_campaign_unit(
     campaign_id: int,
-    mul_unit_id: int,
+    mul_unit_id: str,
     *,
     search_name: str,
     unit_type_id: int | None = None,

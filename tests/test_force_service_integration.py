@@ -516,7 +516,7 @@ def test_export_import_v2_restores_force_details(
     alpha_strike_service.enable_alpha_strike(
         minimal_force,
         mul_faction_id=29,
-        mul_era_id=14,
+        mul_era_id=5,
         point_budget=400,
     )
 

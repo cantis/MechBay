@@ -391,6 +391,12 @@
         {% else %}
         <span class="text-muted">· No point budget set</span>
         {% endif %}
+        <select class="form-select form-select-sm w-auto ms-auto skill-select" aria-label="Set every pilot's skill">
+            <option value="" selected>Set all skills…</option>
+            {% for s in range(8) %}
+            <option value="{{ s }}">Skill {{ s }}</option>
+            {% endfor %}
+        </select>
     </div>
 </div>
 {% endif %}
@@ -432,7 +438,7 @@
                     <li class="list-group-item"
                         data-miniature-id="{{ m.id }}"
                         data-fm-id="{{ fm.id }}"
-                        data-pv="{{ as_assign.point_value if as_assign else 0 }}"
+                        data-pv="{{ as_assign.adjusted_pv if as_assign else 0 }}"
                         data-chassis="{{ m.chassis }}">
                         <div class="d-flex justify-content-between align-items-start">
                             <div class="flex-grow-1">
@@ -444,10 +450,17 @@
                                     {% if as_assign %}
                                     <span class="badge bg-primary">{{ as_assign.variant }}</span>
                                     <span class="text-muted">{{ as_assign.tonnage }}T</span>
-                                    <span class="badge bg-success">{{ as_assign.point_value }} PV</span>
+                                    <span class="badge bg-success">{{ as_assign.adjusted_pv }} PV</span>
+                                    <select class="form-select form-select-sm d-inline-block w-auto py-0 skill-select"
+                                        data-fm-id="{{ fm.id }}" data-lance-id="{{ lance.id }}"
+                                        aria-label="Pilot skill for {{ m.chassis }}">
+                                        {% for s in range(8) %}
+                                        <option value="{{ s }}" {% if s == as_assign.skill %}selected{% endif %}>Skill {{ s }}</option>
+                                        {% endfor %}
+                                    </select>
                                     <button type="button" class="btn btn-link btn-sm p-0 ms-1 assign-variant-btn"
                                         data-fm-id="{{ fm.id }}" data-lance-id="{{ lance.id }}"
-                                        data-chassis="{{ m.chassis }}">Change</button>
+                                        data-chassis="{{ m.chassis }}" data-unit-id="{{ as_assign.mul_unit_id }}">Change</button>
                                     {% else %}
                                     <span class="text-muted fst-italic">Variant not set</span>
                                     <button type="button" class="btn btn-link btn-sm p-0 ms-1 assign-variant-btn"
@@ -706,7 +719,7 @@
 
 <script src="{{ url_for('static', filename='js/forces.js', v='8') }}"></script>
 {% if as_config %}
-<script src="{{ url_for('static', filename='js/alpha_strike.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='js/alpha_strike.js', v='9') }}"></script>
 {% endif %}
 
 {% endblock %}

@@ -174,6 +174,9 @@ def _apply_schema_migrations(db_engine) -> None:
                 "pilot_wounded": "BOOLEAN DEFAULT 0",
                 "pilot_killed": "BOOLEAN DEFAULT 0",
             },
+            "alpha_strike_assignments": {
+                "skill": "INTEGER NOT NULL DEFAULT 4",
+            },
             "campaign_units": {
                 "damage_category": "VARCHAR(32) DEFAULT 'none'",
             },
@@ -215,11 +218,23 @@ def _apply_schema_migrations(db_engine) -> None:
             if table_name in campaign_tables:
                 _make_columns_nullable(conn, table_name, columns)
         _drop_obsolete_report_columns(conn, campaign_tables)
+        _migrate_to_new_mul(conn, db_engine, campaign_tables)
         if "campaigns" in campaign_tables:
             _clear_aces_time_and_location(conn, campaign_tables)
             _finish_legacy_aces_repairs(conn, campaign_tables)
         if "sorties" in campaign_tables:
             _backfill_aces_sortie_numbers(conn)
+
+
+def _migrate_to_new_mul(conn, db_engine, tables: set[str]) -> None:
+    from .mul_migration import backup_database, remap_saved_ids, tables_with_numeric_unit_ids
+
+    numeric = tables_with_numeric_unit_ids(conn, tables)
+    if numeric:
+        backup_database(db_engine.url.database)
+        for table_name in numeric:
+            _rebuild_table(conn, table_name)
+    remap_saved_ids(conn, tables)
 
 
 def _backfill_aces_sortie_numbers(conn) -> None:
@@ -260,15 +275,20 @@ _ACES_EVENT_TABLES = (
 
 
 def _make_columns_nullable(conn, table_name: str, columns: set[str]) -> None:
-    """Rebuild a table so the given NOT NULL columns allow NULL (SQLite cannot ALTER this).
+    """Rebuild a table so the given NOT NULL columns allow NULL (SQLite cannot ALTER this)."""
+    info = conn.execute(text(f'PRAGMA table_info("{table_name}")')).fetchall()
+    if not any(row[1] in columns and row[3] == 1 for row in info):
+        return  # already nullable (or column missing)
+    _rebuild_table(conn, table_name)
+
+
+def _rebuild_table(conn, table_name: str) -> None:
+    """Recreate a table from its model, keeping its rows.
 
     A copy is built under a temporary name, filled, and swapped in, so other tables'
     foreign keys keep pointing at the final table name.
     """
     info = conn.execute(text(f'PRAGMA table_info("{table_name}")')).fetchall()
-    if not any(row[1] in columns and row[3] == 1 for row in info):
-        return  # already nullable (or column missing)
-
     table = Base.metadata.tables[table_name]
     existing = {row[1] for row in info}
     shared = [column.name for column in table.columns if column.name in existing]
@@ -286,7 +306,7 @@ def _make_columns_nullable(conn, table_name: str, columns: set[str]) -> None:
     conn.execute(text(f'DROP TABLE "{table_name}"'))
     conn.execute(text(f'ALTER TABLE "{temp_name}" RENAME TO "{table_name}"'))
     conn.commit()
-    logger.info("schema_migration_applied", table=table_name, column="nullable_rebuild")
+    logger.info("schema_migration_applied", table=table_name, column="table_rebuild")
 
 
 def _drop_obsolete_report_columns(conn, tables: set[str]) -> None:

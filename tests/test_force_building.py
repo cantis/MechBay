@@ -94,7 +94,7 @@ def test_inventory_candidates_with_mul_filters(mock_search, client, sample_minia
     alpha_strike_service.enable_alpha_strike(
         force.id,
         mul_faction_id=34,
-        mul_era_id=257,
+        mul_era_id=13,
     )
 
     def fake_search(name, *, faction_id, era_id, unit_type_id=None):
@@ -149,7 +149,7 @@ def test_force_detail_marks_unavailable_rows(mock_search, client, sample_miniatu
     alpha_strike_service.enable_alpha_strike(
         force.id,
         mul_faction_id=34,
-        mul_era_id=257,
+        mul_era_id=13,
     )
 
     def fake_search(name, *, faction_id, era_id, unit_type_id=None):

@@ -131,7 +131,7 @@ def assign(force_id: int):
     data = request.get_json(silent=True) or {}
     try:
         fm_id = int(data.get("force_miniature_id"))
-        mul_unit_id = int(data.get("mul_unit_id"))
+        mul_unit_id = mul_service.parse_unit_id(data.get("mul_unit_id"))
         search_name = str(data.get("search_name", "")).strip()
     except (TypeError, ValueError):
         return jsonify({"success": False, "error": "Invalid parameters"}), 400
@@ -158,6 +158,32 @@ def assign(force_id: int):
         return jsonify({"success": False, "error": str(exc)}), 400
     except RuntimeError as exc:
         return jsonify({"success": False, "error": str(exc)}), 503
+
+
+@bp.route("/<int:force_id>/alpha-strike/skill", methods=["POST"])
+def set_skill(force_id: int):
+    """Set pilot skill for one slot, or for the whole force when no slot is given."""
+    if not _force_or_404(force_id):
+        return jsonify({"success": False, "error": "Force not found", "data": None}), 404
+
+    data = request.get_json(silent=True) or request.form
+    try:
+        skill = int(data.get("skill"))
+        fm_raw = data.get("force_miniature_id")
+        fm_id = int(fm_raw) if fm_raw not in (None, "") else None
+        count = alpha_strike_service.set_skill(force_id, skill, fm_id)
+    except (TypeError, ValueError) as exc:
+        message = str(exc) if str(exc).startswith(("Skill", "Assign")) else "Invalid skill"
+        return jsonify({"success": False, "error": message, "data": None}), 400
+
+    summary = alpha_strike_service.get_force_summary(force_id)
+    return jsonify(
+        {
+            "success": True,
+            "error": None,
+            "data": {"updated": count, "summary": summary.to_dict()},
+        }
+    )
 
 
 @bp.route("/<int:force_id>/alpha-strike/assign/<int:fm_id>", methods=["DELETE"])

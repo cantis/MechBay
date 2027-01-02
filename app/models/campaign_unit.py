@@ -31,7 +31,7 @@ class CampaignUnit(Base):
     chassis: Mapped[str] = mapped_column(String(128), nullable=False)
     type: Mapped[str | None] = mapped_column(String(32), nullable=True)
     faction: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    mul_unit_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    mul_unit_id: Mapped[str | None] = mapped_column(String(16), nullable=True)
     variant: Mapped[str | None] = mapped_column(String(64), nullable=True)
     class_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
     tonnage: Mapped[int | None] = mapped_column(Integer, nullable=True)
