@@ -187,7 +187,7 @@
             const newName = input.value.trim();
             if (!newName || newName === currentName) { modal.hide(); return; }
 
-            fetch(`/forces/${forceId}/rename`, {
+            fetch(appUrl(`/forces/${forceId}/rename`), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': _csrf },
                 body: JSON.stringify({ name: newName })

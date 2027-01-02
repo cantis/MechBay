@@ -151,7 +151,7 @@
 
     // ── Add / remove lance assignments (AJAX — no full-page redirect) ─────────
     const asEnabled = ctx.dataset.asEnabled === 'true';
-    const addMiniatureUrl = `/forces/${forceId}/add-miniature`;
+    const addMiniatureUrl = appUrl(`/forces/${forceId}/add-miniature`);
 
     function getLanceOptions() {
         return Array.from(document.querySelectorAll('.sortable-lance[data-lance-id]')).map((ul) => {
@@ -464,7 +464,7 @@
                 }
                 updateLanceTotals();
 
-                fetch(`/forces/${forceId}/move-miniature`, {
+                fetch(appUrl(`/forces/${forceId}/move-miniature`), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
                     body: JSON.stringify({ miniature_id: miniatureId, target_lance_id: targetLanceId, position })
@@ -481,7 +481,7 @@
     window.applyTemplate = function (templateId) {
         currentTemplateId = templateId;
 
-        fetch(`/forces/${forceId}/lances/from-template`, {
+        fetch(appUrl(`/forces/${forceId}/lances/from-template`), {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrf },
             body: `template_id=${templateId}`
@@ -539,7 +539,7 @@
     const confirmBtn = document.getElementById('confirmTemplateBtn');
     if (confirmBtn) {
         confirmBtn.onclick = function () {
-            fetch(`/forces/${forceId}/lances/from-template`, {
+            fetch(appUrl(`/forces/${forceId}/lances/from-template`), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrf },
                 body: `template_id=${currentTemplateId}&confirm=true`
@@ -559,7 +559,7 @@
         document.getElementById('confirmRemoveBtn').onclick = async function () {
             modal.hide();
             try {
-                const response = await fetch(`/forces/${fId}/remove-miniature`, {
+                const response = await fetch(appUrl(`/forces/${fId}/remove-miniature`), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
                     body: JSON.stringify({ miniature_id: miniatureId }),
@@ -613,7 +613,7 @@
                 const newName = input.value.trim();
                 if (!newName || newName === currentName) { bsModal.hide(); return; }
 
-                fetch(`/forces/${forceId}/lances/${lanceId}/rename`, {
+                fetch(appUrl(`/forces/${forceId}/lances/${lanceId}/rename`), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
                     body: JSON.stringify({ name: newName })

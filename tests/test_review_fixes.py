@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
 import pytest
 
@@ -310,3 +312,33 @@ def test_second_ready_sortie_waits_for_the_first(client, minimal_force):
 
     with pytest.raises(ValueError, match='Finalize'):
         contract_service.mark_sortie_fought(second.id)
+
+
+def test_pages_and_scripts_keep_the_deployment_prefix(client, minimal_force):
+    campaign_id = _campaign(minimal_force)
+
+    page = client.get(f'/campaigns/{campaign_id}/roster', environ_overrides={'SCRIPT_NAME': '/mechbay'})
+    html = page.get_data(as_text=True)
+
+    assert 'window.appUrl = (path) => "/mechbay" + path;' in html
+    assert f'data-move-url="/mechbay/campaigns/{campaign_id}/roster/move"' in html
+
+
+def test_scripts_have_no_unprefixed_addresses():
+    root = Path(__file__).parent.parent / 'app'
+    address = re.compile(r"""(?<!appUrl\()[`'"]/(campaigns|files|forces|miniatures|mul|sorties|lance-templates)\b""")
+    sources = [*root.glob('static/js/*.js'), *root.glob('templates/**/*.html')]
+
+    found = [f'{path.name}: {m.group(0)}' for path in sources for m in address.finditer(path.read_text('utf-8'))]
+
+    assert not found
+
+
+def test_navbar_reads_only_the_campaign_header(client, minimal_force):
+    campaign_id = _campaign(minimal_force, is_active=True)
+
+    summary = campaign_service.get_active_campaign_summary()
+
+    assert summary is not None
+    assert tuple(summary) == (campaign_id, 'Review', 'chaos')
+    assert 'Loaded campaign: Review (Chaos)' in client.get('/about').get_data(as_text=True)

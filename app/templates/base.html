@@ -12,6 +12,10 @@
         integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+        // Prefixes a root path when MechBay is served below one (reverse proxy).
+        window.appUrl = (path) => {{ request.script_root | tojson }} + path;
+    </script>
 </head>
 
 <body>

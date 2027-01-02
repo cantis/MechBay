@@ -41,8 +41,8 @@ async function saveWithFilePicker(dialog) {
 
     const exportUrl =
         dialog.kind === 'inventory'
-            ? '/files/inventory/export'
-            : `/files/force/${dialog.force_id}/export`;
+            ? appUrl('/files/inventory/export')
+            : appUrl(`/files/force/${dialog.force_id}/export`);
     const response = await fetch(exportUrl);
     if (!response.ok) {
         window.alert('Failed to export file data.');
@@ -55,8 +55,8 @@ async function saveWithFilePicker(dialog) {
 
     const saveUrl =
         dialog.kind === 'inventory'
-            ? '/files/inventory/save-as'
-            : `/files/force/${dialog.force_id}/save-as`;
+            ? appUrl('/files/inventory/save-as')
+            : appUrl(`/files/force/${dialog.force_id}/save-as`);
     return postFileAction(saveUrl, { path: handle.name, client_saved: true });
 }
 
@@ -77,7 +77,7 @@ async function openWithFilePicker(dialog) {
     form.append('csrf_token', csrfToken());
     form.append('file', file);
     const uploadUrl =
-        dialog.kind === 'inventory' ? '/files/upload/inventory' : '/files/upload/force';
+        dialog.kind === 'inventory' ? appUrl('/files/upload/inventory') : appUrl('/files/upload/force');
     return postFileAction(uploadUrl, form, { json: false });
 }
 
@@ -154,23 +154,23 @@ async function postFileAction(url, body = {}, options = {}) {
 }
 
 async function saveInventory() {
-    await postFileAction('/files/inventory/save', {});
+    await postFileAction(appUrl('/files/inventory/save'), {});
 }
 
 async function saveInventoryAs() {
-    await postFileAction('/files/inventory/save-as', {});
+    await postFileAction(appUrl('/files/inventory/save-as'), {});
 }
 
 async function openInventory() {
-    await postFileAction('/files/inventory/open', {});
+    await postFileAction(appUrl('/files/inventory/open'), {});
 }
 
 async function newInventory() {
-    await postFileAction('/files/inventory/new', {});
+    await postFileAction(appUrl('/files/inventory/new'), {});
 }
 
 async function loadSampleData() {
-    await postFileAction('/files/inventory/sample-data', {});
+    await postFileAction(appUrl('/files/inventory/sample-data'), {});
 }
 
 async function openInventoryUpload(input) {
@@ -180,12 +180,12 @@ async function openInventoryUpload(input) {
     const form = new FormData();
     form.append('csrf_token', csrfToken());
     form.append('file', input.files[0]);
-    await postFileAction('/files/upload/inventory', form, { json: false });
+    await postFileAction(appUrl('/files/upload/inventory'), form, { json: false });
     input.value = '';
 }
 
 async function openForce() {
-    await postFileAction('/files/force/open', {});
+    await postFileAction(appUrl('/files/force/open'), {});
 }
 
 async function openForceUpload(input) {
@@ -195,7 +195,7 @@ async function openForceUpload(input) {
     const form = new FormData();
     form.append('csrf_token', csrfToken());
     form.append('file', input.files[0]);
-    await postFileAction('/files/upload/force', form, { json: false });
+    await postFileAction(appUrl('/files/upload/force'), form, { json: false });
     input.value = '';
 }
 
@@ -206,16 +206,16 @@ async function openCampaignUpload(input) {
     const form = new FormData();
     form.append('csrf_token', csrfToken());
     form.append('file', input.files[0]);
-    await postFileAction('/files/upload/campaign', form, { json: false });
+    await postFileAction(appUrl('/files/upload/campaign'), form, { json: false });
     input.value = '';
 }
 
 async function saveForce(forceId) {
-    await postFileAction(`/files/force/${forceId}/save`, {});
+    await postFileAction(appUrl(`/files/force/${forceId}/save`), {});
 }
 
 async function saveForceAs(forceId) {
-    await postFileAction(`/files/force/${forceId}/save-as`, {});
+    await postFileAction(appUrl(`/files/force/${forceId}/save-as`), {});
 }
 
 window.MechBayFiles = {

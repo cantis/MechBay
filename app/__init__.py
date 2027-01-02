@@ -136,7 +136,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     def inject_active_campaign():
         from .services import campaign_service
 
-        return {'active_campaign': campaign_service.get_active_campaign()}
+        return {'active_campaign': campaign_service.get_active_campaign_summary()}
 
     @app.route('/')
     def index():

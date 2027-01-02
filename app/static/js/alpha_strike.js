@@ -233,7 +233,7 @@
             message.textContent = text;
         };
         show('Reading the page in Edge. This can take up to a minute.', 'text-muted mt-1');
-        return fetch(`/mul/card-stats/${encodeURIComponent(unitId)}/fetch`, {
+        return fetch(appUrl(`/mul/card-stats/${encodeURIComponent(unitId)}/fetch`), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
             body: '{}',
@@ -256,7 +256,7 @@
     }
 
     function reloadUnits(unitId) {
-        return fetch(`/forces/${forceId}/alpha-strike/variants?fm_id=${currentFmId}`)
+        return fetch(appUrl(`/forces/${forceId}/alpha-strike/variants?fm_id=${currentFmId}`))
             .then(r => r.json())
             .then(data => {
                 showUnits(data.units);
@@ -283,7 +283,7 @@
         }
 
         const setup = document.createElement('a');
-        setup.href = '/mul/';
+        setup.href = appUrl('/mul/');
         setup.target = '_blank';
         setup.className = 'd-block';
         setup.textContent = 'Need the bookmark? Get it from MUL Data';
@@ -364,14 +364,14 @@
         form.addEventListener('submit', event => {
             event.preventDefault();
             const values = Object.fromEntries(new FormData(form));
-            postStats(`/mul/card-stats/${encodeURIComponent(unit.id)}`, values, unit.id, message);
+            postStats(appUrl(`/mul/card-stats/${encodeURIComponent(unit.id)}`), values, unit.id, message);
         });
         details.append(form);
         return details;
     }
 
     function saveStats(unitId, paste, message) {
-        postStats('/mul/card-stats', { unit_id: unitId, paste }, unitId, message);
+        postStats(appUrl('/mul/card-stats'), { unit_id: unitId, paste }, unitId, message);
     }
 
     function postStats(url, body, unitId, message) {
@@ -482,7 +482,7 @@
         showLoading();
         bootstrap.Modal.getOrCreateInstance(modal).show();
 
-        fetch(`/forces/${forceId}/alpha-strike/variants?fm_id=${fmId}`)
+        fetch(appUrl(`/forces/${forceId}/alpha-strike/variants?fm_id=${fmId}`))
             .then(r => r.json())
             .then(data => {
                 if (data.success) {
@@ -512,7 +512,7 @@
     }
 
     function sendAssignment(mulUnitId) {
-        fetch(`/forces/${forceId}/alpha-strike/assign`, {
+        fetch(appUrl(`/forces/${forceId}/alpha-strike/assign`), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
             body: JSON.stringify({
@@ -539,7 +539,7 @@
     document.addEventListener('change', function (event) {
         const select = event.target.closest('.skill-select');
         if (!select || select.value === '') return;
-        fetch(`/forces/${forceId}/alpha-strike/skill`, {
+        fetch(appUrl(`/forces/${forceId}/alpha-strike/skill`), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
             body: JSON.stringify({

@@ -2,7 +2,8 @@
 {% block content %}
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-<div id="rosterContext" class="d-none" data-campaign-id="{{ campaign.id }}"></div>
+<div id="rosterContext" class="d-none" data-move-url="{{ url_for('campaigns.move_unit', id=campaign.id) }}"></div>
+<div id="rosterAnnouncer" class="visually-hidden" aria-live="polite"></div>
 
 <style>
     .campaign-sheet .card > .card-header {
@@ -24,7 +25,7 @@
             <small class="text-muted">
                 {{ campaign.name }} · <span id="rosterTotalUnits">{{ total_units }}</span> unit(s) ·
                 <strong><span id="rosterTotalPv">{{ total_pv }}</span> PV</strong>
-                · drag the <i class="fa-solid fa-grip-vertical"></i> handle to move units between lances
+                · drag the <i class="fa-solid fa-grip-vertical"></i> handle, or use a unit's <i class="fa-solid fa-ellipsis"></i> menu, to move units
             </small>
         </div>
         <a href="{{ url_for('campaigns.detail', id=campaign.id) }}" class="btn btn-outline-secondary">Back to Campaign</a>
@@ -90,10 +91,18 @@
                             <span class="badge text-bg-light border">{{ unit.point_value if unit.point_value is not none else '—' }} PV</span>
                             <div class="dropdown">
                                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown"
-                                    data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Unit actions">
+                                    data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Unit actions"
+                                    aria-label="Actions for {{ unit.prefix }} {{ unit.chassis }} {{ unit.variant or '' }}">
                                     <i class="fa-solid fa-ellipsis"></i>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button type="button" class="dropdown-item" data-move="up">Move up</button></li>
+                                    <li><button type="button" class="dropdown-item" data-move="down">Move down</button></li>
+                                    {% for target in groups %}
+                                    <li><button type="button" class="dropdown-item"
+                                        data-move-to="{{ target.lance.id if target.lance else '' }}">Move to {{ target.name }}</button></li>
+                                    {% endfor %}
+                                    <li><hr class="dropdown-divider"></li>
                                     {% if campaign.ruleset == 'aces' and unit.condition == 'active' and unit.available and unit.point_value and campaign_state.can_change_roster %}
                                     <li>
                                         <form method="post" action="{{ url_for('campaigns.sell_unit', id=campaign.id, unit_id=unit.id) }}" class="m-0"
@@ -220,5 +229,5 @@
     {% endif %}
 </div>
 
-<script src="{{ url_for('static', filename='js/roster.js', v='3') }}"></script>
+<script src="{{ url_for('static', filename='js/roster.js', v='4') }}"></script>
 {% endblock %}

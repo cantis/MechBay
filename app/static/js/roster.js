@@ -1,16 +1,15 @@
 /**
- * Campaign roster page: drag units between lances (and within a lance) to organise them.
- * Reads the campaign id from #rosterContext and posts each move to the server.
+ * Campaign roster page: move units between lances (and within a lance) to organise them,
+ * by dragging or from each unit's menu. Posts each move to the URL given by #rosterContext.
  */
 (function () {
     'use strict';
 
     const ctx = document.getElementById('rosterContext');
-    if (!ctx || typeof Sortable === 'undefined') return;
+    if (!ctx) return;
 
-    const campaignId = ctx.dataset.campaignId;
     const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-    const moveUrl = `/campaigns/${campaignId}/roster/move`;
+    const moveUrl = ctx.dataset.moveUrl;
 
     // Moves are saved one at a time, in the order they were made.
     let saving = Promise.resolve();
@@ -82,6 +81,61 @@
         if (countEl) countEl.textContent = String(all.length);
     }
 
+    // Offer only the menu moves that would change something.
+    function refreshMenus() {
+        document.querySelectorAll('.roster-list').forEach((list) => {
+            const rows = units(list);
+            rows.forEach((row, index) => {
+                row.querySelector('[data-move="up"]').disabled = index === 0;
+                row.querySelector('[data-move="down"]').disabled = index === rows.length - 1;
+                row.querySelectorAll('[data-move-to]').forEach((button) => {
+                    button.disabled = button.dataset.moveTo === list.dataset.lanceId;
+                });
+            });
+        });
+    }
+
+    // The unit is already in its new place on the page; update the counts and save it.
+    function commitMove(item, from, target) {
+        const body = {
+            unit_id: Number(item.dataset.unitId),
+            lance_id: target.dataset.lanceId ? Number(target.dataset.lanceId) : null,
+            ordered_ids: units(target).map((row) => Number(row.dataset.unitId)),
+        };
+        refreshList(from);
+        refreshList(target);
+        refreshTotals();
+        refreshMenus();
+        saveMove(body);
+    }
+
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-move], [data-move-to]');
+        if (!button) return;
+        const item = button.closest('.roster-unit');
+        const from = item.closest('.roster-list');
+        let target = from;
+        if (button.dataset.move === 'up') {
+            from.insertBefore(item, item.previousElementSibling);
+        } else if (button.dataset.move === 'down') {
+            from.insertBefore(item.nextElementSibling, item);
+        } else {
+            target = document.querySelector(`.roster-list[data-lance-id="${button.dataset.moveTo}"]`);
+            target.appendChild(item);
+        }
+        commitMove(item, from, target);
+
+        const lane = target.closest('.roster-lance').querySelector('h5').textContent.trim();
+        const name = item.querySelector('strong').textContent.trim();
+        const place = units(target).indexOf(item) + 1;
+        document.getElementById('rosterAnnouncer').textContent = `${name} moved to ${lane}, position ${place}`;
+        // Keyboard users stay on the unit they moved.
+        item.querySelector('[data-bs-toggle="dropdown"]').focus();
+    });
+
+    refreshMenus();
+
+    if (typeof Sortable === 'undefined') return;
     document.querySelectorAll('.roster-list').forEach((list) => {
         new Sortable(list, {
             group: 'roster',
@@ -89,16 +143,7 @@
             handle: '.roster-grip',
             draggable: '.roster-unit',
             onEnd(evt) {
-                const target = evt.to;
-                const body = {
-                    unit_id: Number(evt.item.dataset.unitId),
-                    lance_id: target.dataset.lanceId ? Number(target.dataset.lanceId) : null,
-                    ordered_ids: units(target).map((row) => Number(row.dataset.unitId)),
-                };
-                refreshList(evt.from);
-                refreshList(target);
-                refreshTotals();
-                saveMove(body);
+                commitMove(evt.item, evt.from, evt.to);
             },
         });
     });

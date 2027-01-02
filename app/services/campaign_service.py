@@ -8,7 +8,7 @@ from types import EllipsisType
 from typing import Any
 
 import structlog
-from sqlalchemy import func, select
+from sqlalchemy import Row, func, select
 
 from ..extensions import session_scope
 from ..models.alpha_strike_assignment import AlphaStrikeAssignment
@@ -171,6 +171,14 @@ def get_active_campaign() -> Campaign | None:
         if campaign:
             return _expunge_campaign(session, campaign)
         return None
+
+
+def get_active_campaign_summary() -> Row | None:
+    """The loaded campaign's id, name and ruleset, for headers shown on every page."""
+    with session_scope() as session:
+        return session.execute(
+            select(Campaign.id, Campaign.name, Campaign.ruleset).where(Campaign.is_active == True)  # noqa: E712
+        ).one_or_none()
 
 
 def get_all_campaigns() -> list[Campaign]:
