@@ -99,6 +99,9 @@ def mini_data():
 def clear_seed_data(app):
     """Clear any seed data and test data before each test to ensure clean state."""
     from app.extensions import db_session
+    from app.models.aces_sortie_report import AcesSortieReport
+    from app.models.alpha_strike_assignment import AlphaStrikeAssignment
+    from app.models.alpha_strike_force import AlphaStrikeForce
     from app.models.campaign import Campaign
     from app.models.campaign_lance import CampaignLance
     from app.models.campaign_pilot import CampaignPilot
@@ -114,11 +117,14 @@ def clear_seed_data(app):
     from app.models.miniature import Miniature
     from app.models.mul_card_stats import MulCardStats
     from app.models.mul_unit_record import MulUnitRecord
+    from app.models.pilot_advancement_event import PilotAdvancementEvent
     from app.models.pilot_injury_event import PilotInjuryEvent
     from app.models.rearm_order import RearmOrder
     from app.models.repair_order import RepairOrder
     from app.models.sortie import Sortie
+    from app.models.sortie_recon_action import SortieReconAction
     from app.models.sortie_unit import SortieUnit
+    from app.models.story_keyword_event import StoryKeywordEvent
     from app.models.travel_event import TravelEvent
     from app.models.unit_configuration_event import UnitConfigurationEvent
     from app.models.warchest_transaction import WarchestTransaction
@@ -127,6 +133,10 @@ def clear_seed_data(app):
     session = db_session()
     try:
         # Delete in reverse dependency order to avoid foreign key issues
+        session.query(AcesSortieReport).delete()
+        session.query(PilotAdvancementEvent).delete()
+        session.query(SortieReconAction).delete()
+        session.query(StoryKeywordEvent).delete()
         session.query(DamageEvent).delete()
         session.query(RepairOrder).delete()
         session.query(RearmOrder).delete()
@@ -143,6 +153,8 @@ def clear_seed_data(app):
         session.query(CampaignLance).delete()
         session.query(Campaign).delete()
         # ForceMiniature references both Lance and Miniature
+        session.query(AlphaStrikeAssignment).delete()
+        session.query(AlphaStrikeForce).delete()
         session.query(ForceMiniature).delete()
         # Lance references Force
         session.query(Lance).delete()

@@ -1092,6 +1092,19 @@ def _validate_aces_ready(session, sortie: Sortie) -> None:
     sortie.force_commander_callsign = commander.display_name
 
 
+def _require_force_available(session, sortie: Sortie) -> None:
+    """Units and pilots can be lost after they are selected, in another Sortie or by hand."""
+    for row in sortie.units:
+        if row.campaign_unit_id:
+            unit = session.get(CampaignUnit, row.campaign_unit_id)
+            if not unit or not unit_is_available(unit):
+                raise ValueError(f'{row.chassis} is no longer available. Remove it from the Sortie in Planning.')
+        if row.campaign_pilot_id:
+            pilot = session.get(CampaignPilot, row.campaign_pilot_id)
+            if pilot and not pilot_is_available(pilot):
+                raise ValueError(f'{pilot.name} is not available')
+
+
 def mark_sortie_ready(sortie_id: int) -> Sortie:
     with session_scope() as session:
         sortie = session.get(Sortie, sortie_id)
@@ -1124,11 +1137,7 @@ def mark_sortie_ready(sortie_id: int) -> Sortie:
                 and not unit_on_contract_roster(session, sortie.contract_id, row.campaign_unit_id)
             ):
                 raise ValueError(f'{row.chassis} is not on this Contract roster')
-            if not row.campaign_pilot_id:
-                continue
-            pilot = session.get(CampaignPilot, row.campaign_pilot_id)
-            if pilot and not pilot_is_available(pilot):
-                raise ValueError(f'{pilot.name} is not available')
+        _require_force_available(session, sortie)
         campaign = session.get(Campaign, sortie.campaign_id)
         if campaign and campaign.ruleset == 'aces':
             campaign_service.require_between_sorties(session, campaign, 'prepare the next Sortie', exclude_id=sortie.id)
@@ -1159,6 +1168,10 @@ def mark_sortie_fought(sortie_id: int, outcome: str | None = None) -> Sortie:
             raise ValueError('Sortie not found')
         if sortie.status != 'ready':
             raise ValueError('Mark the Sortie Ready before recording that it was fought')
+        campaign = session.get(Campaign, sortie.campaign_id)
+        if campaign:
+            campaign_service.require_between_sorties(session, campaign, 'fight another Sortie', exclude_id=sortie.id)
+        _require_force_available(session, sortie)
         if outcome:
             if outcome not in SORTIE_OUTCOMES:
                 raise ValueError('Invalid Sortie outcome')

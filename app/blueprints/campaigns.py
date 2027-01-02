@@ -10,6 +10,7 @@ from ..services import (
     aces_pilot_service,
     aces_sortie_service,
     after_action_service,
+    campaign_rules,
     campaign_service,
     contract_service,
     force_service,
@@ -59,6 +60,7 @@ def _campaign_view_context(campaign) -> dict:
         'conditions': UNIT_CONDITIONS,
         'pilot_statuses': PILOT_STATUSES,
         'inventory': get_all_miniatures(),
+        'roster_offers': campaign_service.get_roster_offers(),
         'generic_as_skill': campaign_service.GENERIC_AS_SKILL,
         'default_pilot_gunnery': DEFAULT_PILOT_GUNNERY,
         'default_pilot_piloting': DEFAULT_PILOT_PILOTING,
@@ -289,6 +291,7 @@ def roster(id: int):  # noqa: A002
         total_units=len(in_service),
         total_pv=sum(u.point_value or 0 for u in in_service),
         inventory=get_all_miniatures(),
+        roster_offers=campaign_service.get_roster_offers(),
         campaign_state=campaign_state,
     )
 
@@ -360,13 +363,18 @@ def add_unit(id: int):  # noqa: A002
     try:
         miniature_id = int(request.form.get('miniature_id') or '')
         lance_id = _optional_int(request.form.get('lance_id'))
-        campaign_service.add_campaign_unit(
+        unit = campaign_service.add_campaign_unit(
             id,
             miniature_id,
             lance_id=lance_id,
             notes=request.form.get('notes'),
         )
-        flash('Campaign unit added', 'success')
+        campaign = campaign_service.get_campaign_by_id(id)
+        if campaign and campaign.ruleset == 'aces':
+            cost = campaign_rules.purchase_cost(unit.point_value or 0)
+            flash(f'Bought {unit.display_name} for {cost} SP', 'success')
+        else:
+            flash('Campaign unit added', 'success')
     except (TypeError, ValueError) as exc:
         flash(str(exc) if isinstance(exc, ValueError) else 'Invalid unit values', 'danger')
     return _back_to(id)

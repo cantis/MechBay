@@ -9,6 +9,7 @@ import pytest
 from app.extensions import session_scope
 from app.models.campaign import Campaign
 from app.models.campaign_pilot import CampaignPilot
+from app.models.campaign_unit import CampaignUnit
 from app.models.contract import Contract
 from app.models.contract_unit import ContractUnit
 from app.models.sortie import Sortie
@@ -26,6 +27,7 @@ from app.services import (
     mul_import_service,
 )
 from tests.conftest import mul_bundle, mul_unit
+from tests.test_aces_sorties import _ready_sortie, _setup
 
 UNIT = 'REVIEW0001'
 
@@ -224,3 +226,87 @@ def test_report_of_an_unplayed_sortie_does_not_say_it_failed(client, minimal_for
 
     assert 'no report yet' in page
     assert 'This attempt failed' not in page
+
+
+def _variant_on_spare_force(campaign, sample_miniatures) -> int:
+    """A miniature outside the campaign, with an Alpha Strike variant chosen on another force."""
+    mul_import_service.import_bundle(mul_bundle(mul_unit(UNIT, 'WHM-6R')))
+    spare = force_service.create_force('Spare')
+    lance = force_service.create_empty_lance(spare.id, 'Alpha')
+    taken = {unit.miniature_id for unit in campaign.units}
+    mini_id = next(mini_id for mini_id in sample_miniatures if mini_id not in taken)
+    force_service.add_miniature_to_lance(mini_id, lance.id)
+    alpha_strike_service.enable_alpha_strike(spare.id, mul_faction_id=29, mul_era_id=5)
+    slot = force_service.get_force_by_id(spare.id).lances[0].miniatures[0].id
+    alpha_strike_service.assign_variant(spare.id, slot, UNIT, search_name='Warhammer')
+    return mini_id
+
+
+def test_aces_roster_addition_is_a_purchase(client, minimal_force, sample_miniatures):
+    campaign, _ = _setup(minimal_force)
+    mini_id = _variant_on_spare_force(campaign, sample_miniatures)
+    before = campaign.warchest_balance
+    page = client.get(f'/campaigns/{campaign.id}/roster').get_data(as_text=True)
+
+    client.post(f'/campaigns/{campaign.id}/units', data={'miniature_id': mini_id})
+
+    assert '1280 SP' in page
+    with session_scope() as session:
+        assert session.get(Campaign, campaign.id).warchest_balance == before - 1280
+        charge = session.query(WarchestTransaction).order_by(WarchestTransaction.id.desc()).first()
+        assert (charge.transaction_type, charge.actual_amount) == ('unit_purchase', -1280)
+
+
+def test_aces_roster_addition_needs_the_money_and_a_finalized_sortie(client, minimal_force, sample_miniatures):
+    campaign, pilots = _setup(minimal_force)
+    mini_id = _variant_on_spare_force(campaign, sample_miniatures)
+    with session_scope() as session:
+        session.get(Campaign, campaign.id).warchest_balance = 100
+
+    with pytest.raises(ValueError, match='Insufficient Warchest'):
+        campaign_service.add_campaign_unit(campaign.id, mini_id)
+    sortie, _ = _ready_sortie(campaign, pilots)
+    contract_service.mark_sortie_fought(sortie.id)
+    with pytest.raises(ValueError, match='Finalize'):
+        campaign_service.add_campaign_unit(campaign.id, mini_id)
+
+    assert len(_units(campaign.id)) == len(campaign.units)
+
+
+def test_aces_cannot_buy_an_unsupported_unit_type(client, minimal_force):
+    campaign, _ = _setup(minimal_force)
+    with session_scope() as session:
+        row = session.get(Campaign, campaign.id)
+        row.warchest_balance, row.mul_faction_id, row.mul_era_id = 9999, 29, 5
+    data = json.loads(mul_bundle(mul_unit(UNIT, 'Proto', t=5)))
+    data['unit_types'].append({'id': 5, 'name': 'ProtoMech'})
+    mul_import_service.import_bundle(json.dumps(data))
+
+    with pytest.raises(ValueError, match='Aces supports'):
+        campaign_service.purchase_campaign_unit(campaign.id, UNIT, search_name='Warhammer')
+
+    assert len(_units(campaign.id)) == len(campaign.units)
+
+
+def test_unit_lost_after_selection_cannot_be_fielded(client, minimal_force):
+    campaign, pilots = _setup(minimal_force)
+    sortie, rows = _ready_sortie(campaign, pilots)
+    with session_scope() as session:
+        unit = session.get(CampaignUnit, rows[0].campaign_unit_id)
+        unit.condition, unit.available = 'destroyed', False
+
+    with pytest.raises(ValueError, match='no longer available'):
+        contract_service.mark_sortie_fought(sortie.id)
+    contract_service.reopen_sortie_planning(sortie.id)
+    with pytest.raises(ValueError, match='no longer available'):
+        contract_service.mark_sortie_ready(sortie.id)
+
+
+def test_second_ready_sortie_waits_for_the_first(client, minimal_force):
+    campaign, pilots = _setup(minimal_force)
+    first, _ = _ready_sortie(campaign, pilots, 'one')
+    second, _ = _ready_sortie(campaign, pilots, 'two')
+    contract_service.mark_sortie_fought(first.id)
+
+    with pytest.raises(ValueError, match='Finalize'):
+        contract_service.mark_sortie_fought(second.id)

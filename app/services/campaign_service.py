@@ -269,6 +269,63 @@ def _snapshot_unit_from_miniature(
     return unit
 
 
+def _require_aces_unit_type(label: str, type_name: str | None) -> None:
+    if type_name and campaign_rules.aces_unit_category(type_name) is None:
+        raise ValueError(
+            f'{label} is a {type_name}; Aces supports BattleMechs, Battle Armor, '
+            'Combat Vehicles and Conventional Infantry'
+        )
+
+
+def _charge_unit_purchase(session, campaign: Campaign, unit: CampaignUnit) -> None:
+    """Take a new unit's price (PV x 40) from the Warchest and record it."""
+    cost = campaign_rules.purchase_cost(int(unit.point_value or 0))
+    if campaign.warchest_balance < cost:
+        raise ValueError(
+            f'Insufficient Warchest: purchase costs {cost} SP, Warchest has {campaign.warchest_balance} SP'
+        )
+    session.flush()
+    new_balance = campaign.warchest_balance - cost
+    session.add(
+        WarchestTransaction(
+            campaign_id=campaign.id,
+            campaign_month=campaign.current_campaign_month,
+            transaction_type='unit_purchase',
+            description=f'Purchased {unit.display_name}',
+            gross_amount=-cost,
+            covered_amount=0,
+            actual_amount=-cost,
+            resulting_balance=new_balance,
+            related_entity_type='campaign_unit',
+            related_entity_id=unit.id,
+        )
+    )
+    campaign.warchest_balance = new_balance
+    campaign.updated_at = datetime.now(UTC)
+
+
+def _assignments_by_miniature(session, miniature_id: int | None = None) -> dict[int, AlphaStrikeAssignment]:
+    """The most recently chosen Alpha Strike variant of each miniature that has one."""
+    stmt = (
+        select(ForceMiniature.miniature_id, AlphaStrikeAssignment)
+        .join(AlphaStrikeAssignment, AlphaStrikeAssignment.force_miniature_id == ForceMiniature.id)
+        .where(AlphaStrikeAssignment.point_value > 0)
+        .order_by(AlphaStrikeAssignment.id)
+    )
+    if miniature_id is not None:
+        stmt = stmt.where(ForceMiniature.miniature_id == miniature_id)
+    return {mini_id: assignment for mini_id, assignment in session.execute(stmt).all()}
+
+
+def get_roster_offers() -> dict[int, dict[str, Any]]:
+    """Variant and Aces price of every miniature that can be added to a roster."""
+    with session_scope() as session:
+        return {
+            mini_id: {'variant': a.variant, 'cost': campaign_rules.purchase_cost(a.point_value)}
+            for mini_id, a in _assignments_by_miniature(session).items()
+        }
+
+
 def create_campaign_from_force(
     force_id: int,
     name: str,
@@ -613,6 +670,8 @@ def add_campaign_unit(
         campaign = session.get(Campaign, campaign_id)
         if not campaign:
             raise ValueError('Campaign not found')
+        # Adding to an Aces roster after the campaign starts is a purchase.
+        require_between_sorties(session, campaign, 'buy units')
         miniature = session.get(Miniature, miniature_id)
         if not miniature:
             raise ValueError('Miniature not found')
@@ -628,18 +687,14 @@ def add_campaign_unit(
             lance = session.get(CampaignLance, lance_id)
             if not lance or lance.campaign_id != campaign_id:
                 raise ValueError('Lance not found in this campaign')
-        assignment = session.execute(
-            select(AlphaStrikeAssignment)
-            .join(ForceMiniature, AlphaStrikeAssignment.force_miniature_id == ForceMiniature.id)
-            .where(ForceMiniature.miniature_id == miniature_id, AlphaStrikeAssignment.point_value > 0)
-            .order_by(AlphaStrikeAssignment.id.desc())
-            .limit(1)
-        ).scalar_one_or_none()
+        assignment = _assignments_by_miniature(session, miniature_id).get(miniature_id)
         if not assignment:
             raise ValueError(
                 'This miniature has no Alpha Strike variant yet. Add it to a force with Alpha Strike, '
                 'choose its variant, then add it here.'
             )
+        if campaign.ruleset == 'aces':
+            _require_aces_unit_type(f'{miniature.prefix} {miniature.chassis}'.strip(), assignment.unit_type_name)
         order = session.query(CampaignUnit).filter(CampaignUnit.campaign_id == campaign_id).count()
         unit = _snapshot_unit_from_miniature(
             session,
@@ -650,6 +705,8 @@ def add_campaign_unit(
             order=order,
         )
         unit.notes = notes.strip() if notes else None
+        if campaign.ruleset == 'aces':
+            _charge_unit_purchase(session, campaign, unit)
         session.flush()
         _ = unit.miniature
         session.expunge(unit)
@@ -1264,11 +1321,7 @@ def _validate_aces_starting_force(force_id: int, *, experienced: bool) -> int:
                 missing.append(label)
                 continue
             type_name = assignment.unit_type_name
-            if type_name and campaign_rules.aces_unit_category(type_name) is None:
-                raise ValueError(
-                    f'{label} is a {type_name}; Aces supports BattleMechs, Battle Armor, '
-                    'Combat Vehicles and Conventional Infantry'
-                )
+            _require_aces_unit_type(label, type_name)
             total_pv += int(assignment.point_value)
     if missing:
         raise ValueError(
@@ -1517,12 +1570,7 @@ def purchase_campaign_unit(
         parsed = mul_service.parse_mul_unit(raw)
         if not parsed.point_value:
             raise ValueError('Selected unit has no valid MUL Point Value and cannot be purchased.')
-
-        cost = campaign_rules.purchase_cost(parsed.point_value)
-        if campaign.warchest_balance < cost:
-            raise ValueError(
-                f'Insufficient Warchest: purchase costs {cost} SP, Warchest has {campaign.warchest_balance} SP'
-            )
+        _require_aces_unit_type(f'{parsed.name} {parsed.variant}'.strip(), parsed.unit_type_name)
 
         order = session.execute(
             select(func.coalesce(func.max(CampaignUnit.order), -1)).where(CampaignUnit.campaign_id == campaign.id)
@@ -1547,25 +1595,7 @@ def purchase_campaign_unit(
             order=int(order) + 1,
         )
         session.add(unit)
-        session.flush()
-
-        new_balance = campaign.warchest_balance - cost
-        session.add(
-            WarchestTransaction(
-                campaign_id=campaign.id,
-                campaign_month=campaign.current_campaign_month,
-                transaction_type='unit_purchase',
-                description=f'Purchased {unit.display_name}',
-                gross_amount=-cost,
-                covered_amount=0,
-                actual_amount=-cost,
-                resulting_balance=new_balance,
-                related_entity_type='campaign_unit',
-                related_entity_id=unit.id,
-            )
-        )
-        campaign.warchest_balance = new_balance
-        campaign.updated_at = datetime.now(UTC)
+        _charge_unit_purchase(session, campaign, unit)
         session.flush()
         session.expunge(unit)
         return unit

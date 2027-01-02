@@ -624,7 +624,7 @@
                         <select name="miniature_id" class="form-select" required>
                             <option value="">Add miniature…</option>
                             {% for mini in inventory %}
-                            <option value="{{ mini.id }}">{{ mini.prefix }} {{ mini.chassis }} ({{ mini.series }}-{{ mini.unique_id }})</option>
+                            <option value="{{ mini.id }}">{{ mini.prefix }} {{ mini.chassis }} ({{ mini.series }}-{{ mini.unique_id }}){% if campaign.ruleset == 'aces' %}{% set offer = roster_offers.get(mini.id) %} — {% if offer %}{{ offer.variant }}, {{ offer.cost }} SP{% else %}no variant chosen{% endif %}{% endif %}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -637,7 +637,7 @@
                         </select>
                     </div>
                     <div class="col-2">
-                        <button type="submit" class="btn btn-outline-secondary w-100">Add</button>
+                        <button type="submit" class="btn btn-outline-secondary w-100">{{ 'Buy' if campaign.ruleset == 'aces' else 'Add' }}</button>
                     </div>
                 </form>
             </div>

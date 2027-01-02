@@ -163,6 +163,11 @@
             <div class="card h-100">
                 <div class="card-header"><h5 class="mb-0">Add a miniature</h5></div>
                 <div class="card-body">
+                    {% if campaign.ruleset == 'aces' %}
+                    <p class="small text-muted">This buys the unit: PV &times; 40 SP from the Warchest
+                        ({{ campaign.warchest_balance }} SP available).
+                        {% if not campaign_state.can_change_roster %}Finalize the current Sortie first.{% endif %}</p>
+                    {% endif %}
                     <form method="post" action="{{ url_for('campaigns.add_unit', id=campaign.id) }}" class="row g-2">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="return_to" value="roster">
@@ -170,7 +175,7 @@
                             <select name="miniature_id" class="form-select" required>
                                 <option value="">Add miniature…</option>
                                 {% for mini in inventory %}
-                                <option value="{{ mini.id }}">{{ mini.prefix }} {{ mini.chassis }} ({{ mini.series }}-{{ mini.unique_id }})</option>
+                                <option value="{{ mini.id }}">{{ mini.prefix }} {{ mini.chassis }} ({{ mini.series }}-{{ mini.unique_id }}){% if campaign.ruleset == 'aces' %}{% set offer = roster_offers.get(mini.id) %} — {% if offer %}{{ offer.variant }}, {{ offer.cost }} SP{% else %}no variant chosen{% endif %}{% endif %}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -183,7 +188,9 @@
                             </select>
                         </div>
                         <div class="col-4">
-                            <button type="submit" class="btn btn-outline-secondary w-100">Add</button>
+                            <button type="submit" class="btn btn-outline-secondary w-100"
+                                {% if not campaign_state.can_change_roster %}disabled{% endif %}>
+                                {{ 'Buy' if campaign.ruleset == 'aces' else 'Add' }}</button>
                         </div>
                     </form>
                 </div>
@@ -213,5 +220,5 @@
     {% endif %}
 </div>
 
-<script src="{{ url_for('static', filename='js/roster.js', v='2') }}"></script>
+<script src="{{ url_for('static', filename='js/roster.js', v='3') }}"></script>
 {% endblock %}

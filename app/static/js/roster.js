@@ -12,6 +12,32 @@
     const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
     const moveUrl = `/campaigns/${campaignId}/roster/move`;
 
+    // Moves are saved one at a time, in the order they were made.
+    let saving = Promise.resolve();
+    let failed = false;
+
+    function fail(message) {
+        failed = true;
+        alert(message);
+        location.reload();
+    }
+
+    function saveMove(body) {
+        saving = saving.then(() => {
+            if (failed) return undefined;
+            return fetch(moveUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                body: JSON.stringify(body),
+            })
+                .then((response) => response.json().catch(() => ({ success: false })))
+                .then((data) => {
+                    if (!data.success) fail(data.error || 'Could not move the unit');
+                })
+                .catch(() => fail('Network error moving the unit'));
+        });
+    }
+
     function units(list) {
         return Array.from(list.querySelectorAll('.roster-unit'));
     }
@@ -72,22 +98,7 @@
                 refreshList(evt.from);
                 refreshList(target);
                 refreshTotals();
-                fetch(moveUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-                    body: JSON.stringify(body),
-                })
-                    .then((response) => response.json().catch(() => ({ success: false })))
-                    .then((data) => {
-                        if (!data.success) {
-                            alert(data.error || 'Could not move the unit');
-                            location.reload();
-                        }
-                    })
-                    .catch(() => {
-                        alert('Network error moving the unit');
-                        location.reload();
-                    });
+                saveMove(body);
             },
         });
     });
